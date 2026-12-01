@@ -28,12 +28,8 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Missing prompt" });
     }
 
-    var models = [
-      "gemini-3-flash",
-      "gemini-3.8-flash",
-      "gemini-2.5-flash-lite",
-      "gemini-2.5-flash"
-    ];
+    var models = ["gemini-3.8-flash", "gemini-3.8-flash-lite"];
+    var timeouts = [8200, 5000];
     var lastStatus = 500;
     var lastErr = "Gemini API error";
 
@@ -41,7 +37,7 @@ module.exports = async function handler(req, res) {
       var model = models[i];
       var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey);
       var controller = new AbortController();
-      var timer = setTimeout(function () { controller.abort(); }, 4500);
+      var timer = setTimeout(function () { controller.abort(); }, timeouts[i]);
 
       try {
         var geminiResp = await fetch(url, {
@@ -53,7 +49,7 @@ module.exports = async function handler(req, res) {
             generationConfig: {
               responseMimeType: "application/json",
               temperature: temperature,
-              maxOutputTokens: 2500
+              maxOutputTokens: 2200
             }
           })
         });
@@ -72,7 +68,7 @@ module.exports = async function handler(req, res) {
       } catch (fetchErr) {
         clearTimeout(timer);
         lastStatus = 504;
-        lastErr = model + " timed out";
+        lastErr = "AI server busy, please try again";
       }
     }
 
