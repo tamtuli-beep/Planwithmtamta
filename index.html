@@ -7,7 +7,7 @@
       if ('caches' in window) {
         const names = await caches.keys();
         for (const name of names) {
-          if (name !== 'planwithmtamta-public-v14') {
+          if (name !== 'planwithmtamta-public-v18') {
             await caches.delete(name);
             hadOldCache = true;
           }
@@ -19,10 +19,10 @@
           await reg.unregister();
           hadOldCache = true;
         }
-        await navigator.serviceWorker.register('/sw.js?v=14');
+        await navigator.serviceWorker.register('/sw.js?v=18');
       }
-      if (hadOldCache && !sessionStorage.getItem('pwm_ui_upgraded_v14')) {
-        sessionStorage.setItem('pwm_ui_upgraded_v14', '1');
+      if (hadOldCache && !sessionStorage.getItem('pwm_ui_upgraded_v18')) {
+        sessionStorage.setItem('pwm_ui_upgraded_v18', '1');
         window.location.reload();
       }
     })();
@@ -158,8 +158,8 @@
       transition: fill 0.2s ease;
     }
     .country-path:hover { fill: #FDE047; }
-    .country-path.visited { fill: #0D9488; }
-    .country-path.visited:hover { fill: #0F766E; }
+    .country-path.visited { fill: #22C55E; }
+    .country-path.visited:hover { fill: #16A34A; }
 
     @media print {
       .no-print { display: none !important; }
@@ -220,11 +220,11 @@
 
   <!-- ==================== TRAWELL FULL-BLEED HERO BANNER ("Where will you go next?") ==================== -->
   <header id="masthead-banner" class="trawell-hero relative -mt-16 pt-24 pb-16 sm:pt-32 sm:pb-24 px-4 flex flex-col items-center justify-center text-center text-white no-print">
-    <!-- Custom Banner Upload Button -->
-    <label class="cursor-pointer absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/70 text-white/90 text-[11px] font-bold tracking-wide backdrop-blur-sm transition flex items-center gap-1.5">
+    <!-- Custom Banner Upload Button (Authenticated Users Only) -->
+    <button type="button" onclick="handleBannerChangeClick()" class="cursor-pointer absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/70 text-white/90 text-[11px] font-bold tracking-wide backdrop-blur-sm transition flex items-center gap-1.5">
       <span>📷</span> <span data-i18n="changeBannerBtn">ფონის შეცვლა</span>
-      <input type="file" accept="image/*" class="hidden" onchange="uploadBannerPhoto(event)" />
-    </label>
+      <input id="banner-file-input" type="file" accept="image/*" class="hidden" onchange="uploadBannerPhoto(event)" />
+    </button>
 
     <div class="max-w-2xl mx-auto space-y-4">
       <div class="inline-block px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-[10px] font-extrabold uppercase tracking-[0.25em] text-[#7DD3FC]" data-i18n="mastheadKicker">
@@ -560,8 +560,9 @@
         </label>
 
         <div class="space-y-1.5">
-          <input id="profile-name" type="text" onclick="openAuthModal()" onchange="saveProfile()" class="cursor-pointer text-center font-extrabold text-lg text-slate-800 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#1CA3C8] focus:outline-none w-full" placeholder="შენი სახელი / ბლოგი" title="დააწკაპუნეთ ფოტოს, სახელის ან ლოზუნგის შესაცვლელად" />
-          <textarea id="profile-motto" rows="2" onclick="openAuthModal()" onchange="saveProfile()" class="cursor-pointer text-center text-xs text-slate-500 font-semibold bg-transparent border border-transparent hover:border-slate-200 focus:border-[#1CA3C8] focus:outline-none w-full resize-none leading-relaxed" placeholder="მოკლე აღწერა ან სამოგზაურო დევიზი..." title="დააწკაპუნეთ ლოზუნგის დასამატებლად"></textarea>
+          <input id="profile-name" type="text" onchange="saveProfile()" class="text-center font-extrabold text-lg text-slate-800 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#1CA3C8] focus:outline-none w-full" placeholder="შენი სახელი / ბლოგი" />
+          <textarea id="profile-motto" rows="2" onchange="saveProfile()" class="text-center text-xs text-slate-500 font-semibold bg-transparent border border-transparent hover:border-slate-200 focus:border-[#1CA3C8] focus:outline-none w-full resize-none leading-relaxed" placeholder="მოკლე აღწერა ან სამოგზაურო დევიზი..."></textarea>
+          <button type="button" onclick="openAuthModal()" class="text-[11px] font-extrabold text-[#1CA3C8] hover:underline">✏️ ანგარიშში პროფილის, ფოტოს და ლოზუნგის რედაქტირება</button>
         </div>
 
         <!-- Visited Countries Editorial Counter -->
@@ -682,7 +683,12 @@
             <label class="block text-xs font-bold text-slate-700" data-i18n="authPassLabel">პაროლი (მინ. 6 სიმბოლო)</label>
             <button type="button" onclick="handlePasswordReset()" class="text-[11px] font-bold text-[#1CA3C8] hover:underline" data-i18n="forgotPassBtn">დაგავიწყდათ პაროლი?</button>
           </div>
-          <input id="auth-password" type="password" class="w-full px-3.5 py-2.5 border border-slate-300 text-sm font-semibold focus:border-[#1CA3C8] focus:outline-none" placeholder="••••••••" />
+          <div class="relative flex items-center">
+            <input id="auth-password" type="password" class="w-full px-3.5 py-2.5 pr-11 border border-slate-300 text-sm font-semibold focus:border-[#1CA3C8] focus:outline-none" placeholder="••••••••" />
+            <button type="button" id="toggle-auth-password-btn" onclick="toggleAuthPasswordVisibility()" aria-label="პაროლის ჩვენება/დამალვა" title="პაროლის ჩვენება / დამალვა" class="absolute right-2.5 text-slate-500 hover:text-slate-800 text-sm px-1.5 py-1 transition select-none">
+              👁️
+            </button>
+          </div>
         </div>
 
         <div id="auth-inline-error" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-semibold p-3 leading-relaxed"></div>
@@ -1319,6 +1325,19 @@ window.forceCloudSync = async function() {
   }
 };
 
+
+window.toggleAuthPasswordVisibility = function() {
+  const inp = document.getElementById('auth-password');
+  const btn = document.getElementById('toggle-auth-password-btn');
+  if (!inp) return;
+  const isHidden = inp.type === 'password';
+  inp.type = isHidden ? 'text' : 'password';
+  if (btn) {
+    btn.textContent = isHidden ? '🙈' : '👁️';
+    btn.title = isHidden ? 'პაროლის დამალვა' : 'პაროლის ჩვენება';
+  }
+};
+
 window.addEventListener('DOMContentLoaded', () => {
   window.fbRuntime.init();
 });
@@ -1328,7 +1347,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=14').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=18').catch(() => {});
   });
 }
 
@@ -2456,6 +2475,14 @@ function compressImageFile(file, maxW, quality, callback) {
 }
 
 function uploadCoverPhoto(e) {
+  if (!window.fbRuntime?.user) {
+    if (e?.target) e.target.value = '';
+    showToast(window.state.lang === 'ka'
+      ? 'ქავერის ფოტოს შესაცვლელად ჯერ შედით თქვენი ანგარიშით!'
+      : 'Please sign in to your account to change the cover photo!');
+    if (typeof openAuthModal === 'function') openAuthModal();
+    return;
+  }
   const file = e.target.files?.[0];
   if (!file || !window.state.currentPlan) return;
   compressImageWithByteCap(file, 680, 0.56, 120000, (dataUrl) => {
@@ -2463,10 +2490,18 @@ function uploadCoverPhoto(e) {
     renderItineraryResult();
     autoUpdateSavedFavorite();
     renderSidebarWidgets();
-  if (typeof renderTopDestinations === "function") renderTopDestinations();
+    if (typeof renderTopDestinations === "function") renderTopDestinations();
   });
+  e.target.value = '';
 }
 function removeCoverPhoto() {
+  if (!window.fbRuntime?.user) {
+    showToast(window.state.lang === 'ka'
+      ? 'ქავერის ფოტოს წასაშლელად ჯერ შედით თქვენი ანგარიშით!'
+      : 'Please sign in to your account to remove the cover photo!');
+    if (typeof openAuthModal === 'function') openAuthModal();
+    return;
+  }
   if (!window.state.currentPlan) return;
   window.state.currentPlan.coverPhoto = '';
   renderItineraryResult();
@@ -3132,13 +3167,21 @@ async function saveProfileFromModal() {
   if (sName) sName.value = newName;
   if (sMotto) sMotto.value = newMotto;
 
+  const loggedNameEl = document.getElementById('logged-user-name');
+  const initialsEl = document.getElementById('user-initials');
+  const headerLabelEl = document.getElementById('header-auth-label');
+  const effectiveLabel = newName || window.fbRuntime?.user?.email?.split('@')[0] || 'User';
+  if (loggedNameEl) loggedNameEl.textContent = effectiveLabel;
+  if (initialsEl) initialsEl.textContent = effectiveLabel.charAt(0).toUpperCase();
+  if (headerLabelEl && window.fbRuntime?.user) headerLabelEl.textContent = effectiveLabel;
+
   persistLocalState();
   updateAuthUI();
   if (window.fbRuntime?.user) {
     const ok = await window.fbRuntime.pushUserCore();
-    if (ok) showToast(window.state.lang === 'ka' ? 'პროფილი და ლოზუნგი შეინახა!' : 'Profile & motto saved!');
+    if (ok) showToast(window.state.lang === 'ka' ? 'პროფილი, ფოტო და ლოზუნგი შეინახა!' : 'Profile, photo & motto saved!');
   } else {
-    showToast(window.state.lang === 'ka' ? 'პროფილი განახლდა!' : 'Profile updated!');
+    showToast(window.state.lang === 'ka' ? 'პროფილი და ლოზუნგი განახლდა!' : 'Profile & motto updated!');
   }
 }
 
@@ -3161,20 +3204,37 @@ function uploadAvatar(e) {
   });
 }
 
+function handleBannerChangeClick() {
+  if (!window.fbRuntime?.user) {
+    showToast(window.state.lang === 'ka'
+      ? 'ფონის შესაცვლელად ჯერ შედით თქვენი ანგარიშით!'
+      : 'Please sign in to your account to change the banner photo!');
+    if (typeof openAuthModal === 'function') openAuthModal();
+    return;
+  }
+  const inp = document.getElementById('banner-file-input');
+  if (inp) inp.click();
+}
+
 function uploadBannerPhoto(e) {
+  if (!window.fbRuntime?.user) {
+    if (e?.target) e.target.value = '';
+    showToast(window.state.lang === 'ka'
+      ? 'ფონის შესაცვლელად ჯერ შედით თქვენი ანგარიშით!'
+      : 'Please sign in to your account to change the banner photo!');
+    if (typeof openAuthModal === 'function') openAuthModal();
+    return;
+  }
   const file = e.target.files?.[0];
   if (!file) return;
   compressImageWithByteCap(file, 860, 0.58, 110000, async (dataUrl) => {
     window.state.profile.banner = dataUrl;
     persistLocalState();
     loadProfileUI();
-    if (window.fbRuntime?.user) {
-      const ok = await window.fbRuntime.pushUserCore();
-      if (ok) showToast(window.state.lang === 'ka' ? 'მთავარი ფონი შენახულია ბაზაში!' : 'Header banner saved to cloud!');
-    } else {
-      showToast(window.state.lang === 'ka' ? 'მთავარი ფონი განახლდა!' : 'Header banner updated!');
-    }
+    const ok = await window.fbRuntime.pushUserCore();
+    if (ok) showToast(window.state.lang === 'ka' ? 'მთავარი ფონი შენახულია ბაზაში!' : 'Header banner saved to cloud!');
   });
+  e.target.value = '';
 }
 
 function exportBackup() {
