@@ -36,7 +36,10 @@ module.exports = async function handler(req, res) {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           responseMimeType: "application/json",
-          temperature: temperature
+          temperature: temperature,
+          thinkingConfig: {
+            thinkingBudget: 0
+          }
         }
       })
     });
@@ -53,4 +56,3 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: (err && err.message) ? err.message : "Internal Server Error" });
   }
 };
-
