@@ -28,47 +28,35 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Missing prompt" });
     }
 
-    var models = ["gemini-3.8-flash", "gemini-3.8-flash-lite"];
-    var timeouts = [8200, 5000];
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(apiKey);
     var lastStatus = 500;
     var lastErr = "Gemini API error";
 
-    for (var i = 0; i < models.length; i++) {
-      var model = models[i];
-      var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey);
-      var controller = new AbortController();
-      var timer = setTimeout(function () { controller.abort(); }, timeouts[i]);
+    for (var attempt = 1; attempt <= 2; attempt++) {
+      if (attempt > 1) {
+        await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+      }
+      var geminiResp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: temperature
+          }
+        })
+      });
 
-      try {
-        var geminiResp = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: "application/json",
-              temperature: temperature,
-              maxOutputTokens: 2200
-            }
-          })
-        });
-        clearTimeout(timer);
+      var data = await geminiResp.json();
+      if (geminiResp.ok) {
+        return res.status(200).json(data);
+      }
 
-        var data = await geminiResp.json();
-        if (geminiResp.ok) {
-          return res.status(200).json(data);
-        }
-
-        lastStatus = geminiResp.status;
-        lastErr = (data && data.error && data.error.message) ? data.error.message : ("Gemini API HTTP " + geminiResp.status);
-        if (geminiResp.status === 400 || geminiResp.status === 401 || geminiResp.status === 403) {
-          break;
-        }
-      } catch (fetchErr) {
-        clearTimeout(timer);
-        lastStatus = 504;
-        lastErr = "AI server busy, please try again";
+      lastStatus = geminiResp.status;
+      lastErr = (data && data.error && data.error.message) ? data.error.message : ("Gemini API HTTP " + geminiResp.status);
+      if (geminiResp.status !== 503 && geminiResp.status !== 429) {
+        break;
       }
     }
 
