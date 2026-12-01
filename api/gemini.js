@@ -29,11 +29,21 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Missing prompt" });
     }
 
-    var models = ["gemini-3.8-flash", "gemini-3-flash", "gemini-2.5-flash"];
+    var models = [
+      "gemini-3.8-flash",
+      "gemini-3.8-flash",
+      "gemini-3.8-flash-lite",
+      "gemini-3-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-2.5-flash"
+    ];
     var lastStatus = 500;
     var lastErr = "Gemini API error";
 
     for (var i = 0; i < models.length; i++) {
+      if (i > 0) {
+        await new Promise(function (resolve) { setTimeout(resolve, 1000); });
+      }
       var model = models[i];
       var url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + encodeURIComponent(apiKey);
       var geminiResp = await fetch(url, {
@@ -55,9 +65,7 @@ module.exports = async function handler(req, res) {
 
       lastStatus = geminiResp.status;
       lastErr = (data && data.error && data.error.message) ? data.error.message : ("Gemini API HTTP " + geminiResp.status);
-      var lowerErr = lastErr.toLowerCase();
-      var canFallback = geminiResp.status === 404 || lowerErr.indexOf("no longer available") !== -1 || lowerErr.indexOf("not found") !== -1 || lowerErr.indexOf("not supported") !== -1;
-      if (!canFallback) {
+      if (geminiResp.status === 400 || geminiResp.status === 401 || geminiResp.status === 403) {
         break;
       }
     }
