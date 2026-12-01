@@ -7,7 +7,7 @@
       if ('caches' in window) {
         const names = await caches.keys();
         for (const name of names) {
-          if (name !== 'planwithmtamta-public-v18') {
+          if (name !== 'planwithmtamta-public-v19') {
             await caches.delete(name);
             hadOldCache = true;
           }
@@ -19,10 +19,10 @@
           await reg.unregister();
           hadOldCache = true;
         }
-        await navigator.serviceWorker.register('/sw.js?v=18');
+        await navigator.serviceWorker.register('/sw.js?v=19');
       }
-      if (hadOldCache && !sessionStorage.getItem('pwm_ui_upgraded_v18')) {
-        sessionStorage.setItem('pwm_ui_upgraded_v18', '1');
+      if (hadOldCache && !sessionStorage.getItem('pwm_ui_upgraded_v19')) {
+        sessionStorage.setItem('pwm_ui_upgraded_v19', '1');
         window.location.reload();
       }
     })();
@@ -1347,7 +1347,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=18').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=19').catch(() => {});
   });
 }
 
@@ -1766,7 +1766,7 @@ window.updateAuthUI = function() {
   document.getElementById('auth-logged-in-view').classList.toggle('hidden', !user);
 
   if (user) {
-    const displayName = user.displayName || window.state.profile.name || user.email?.split('@')[0] || 'User';
+    const displayName = (window.state.profile && window.state.profile.name) || user.displayName || user.email?.split('@')[0] || 'User';
     dot.className = 'w-2 h-2 rounded-full bg-[#2F6F4E] shrink-0';
     label.textContent = displayName;
     if (sbStatus) sbStatus.textContent = '☁️ ' + (user.email || displayName);
@@ -3146,8 +3146,14 @@ window.loadProfileUI = function() {
 };
 
 async function saveProfile() {
-  window.state.profile.name = document.getElementById('profile-name').value;
-  window.state.profile.motto = document.getElementById('profile-motto').value;
+  const nVal = document.getElementById('profile-name').value.trim();
+  const mVal = document.getElementById('profile-motto').value.trim();
+  window.state.profile.name = nVal;
+  window.state.profile.motto = mVal;
+  const mName = document.getElementById('modal-profile-name');
+  const mMotto = document.getElementById('modal-profile-motto');
+  if (mName) mName.value = nVal;
+  if (mMotto) mMotto.value = mVal;
   persistLocalState();
   updateAuthUI();
   if (window.fbRuntime?.user) await window.fbRuntime.pushUserCore();
@@ -3166,6 +3172,9 @@ async function saveProfileFromModal() {
   window.state.profile.motto = newMotto;
   if (sName) sName.value = newName;
   if (sMotto) sMotto.value = newMotto;
+  if (window.fbRuntime?.auth?.currentUser && newName) {
+    try { await updateProfile(window.fbRuntime.auth.currentUser, { displayName: newName }); } catch (_) {}
+  }
 
   const loggedNameEl = document.getElementById('logged-user-name');
   const initialsEl = document.getElementById('user-initials');
