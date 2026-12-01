@@ -7,7 +7,7 @@
       if ('caches' in window) {
         const names = await caches.keys();
         for (const name of names) {
-          if (name !== 'planwithmtamta-public-v19') {
+          if (name !== 'planwithmtamta-public-v20') {
             await caches.delete(name);
             hadOldCache = true;
           }
@@ -19,10 +19,10 @@
           await reg.unregister();
           hadOldCache = true;
         }
-        await navigator.serviceWorker.register('/sw.js?v=19');
+        await navigator.serviceWorker.register('/sw.js?v=20');
       }
-      if (hadOldCache && !sessionStorage.getItem('pwm_ui_upgraded_v19')) {
-        sessionStorage.setItem('pwm_ui_upgraded_v19', '1');
+      if (hadOldCache && !sessionStorage.getItem('pwm_ui_upgraded_v20')) {
+        sessionStorage.setItem('pwm_ui_upgraded_v20', '1');
         window.location.reload();
       }
     })();
@@ -221,7 +221,7 @@
   <!-- ==================== TRAWELL FULL-BLEED HERO BANNER ("Where will you go next?") ==================== -->
   <header id="masthead-banner" class="trawell-hero relative -mt-16 pt-24 pb-16 sm:pt-32 sm:pb-24 px-4 flex flex-col items-center justify-center text-center text-white no-print">
     <!-- Custom Banner Upload Button (Authenticated Users Only) -->
-    <button type="button" onclick="handleBannerChangeClick()" class="cursor-pointer absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/70 text-white/90 text-[11px] font-bold tracking-wide backdrop-blur-sm transition flex items-center gap-1.5">
+    <button id="btn-change-banner" type="button" onclick="handleBannerChangeClick()" class="hidden cursor-pointer absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/70 text-white/90 text-[11px] font-bold tracking-wide backdrop-blur-sm transition flex items-center gap-1.5">
       <span>📷</span> <span data-i18n="changeBannerBtn">ფონის შეცვლა</span>
       <input id="banner-file-input" type="file" accept="image/*" class="hidden" onchange="uploadBannerPhoto(event)" />
     </button>
@@ -550,7 +550,7 @@
     <aside class="lg:col-span-4 space-y-6 no-print">
 
       <!-- WIDGET 1: ABOUT ME / მოგზაურის პროფილი -->
-      <div class="trawell-card p-6 text-center space-y-4">
+      <div id="widget-about-me" class="hidden trawell-card p-6 text-center space-y-4">
         <div class="trawell-section-title" data-i18n="widgetAboutTitle">ABOUT ME • პროფილი</div>
 
         <label class="relative inline-block cursor-pointer group mx-auto">
@@ -587,7 +587,7 @@
       </div>
 
       <!-- WIDGET 2: CLOUD SYNC & BACKUP -->
-      <div class="trawell-card p-5 space-y-3">
+      <div id="widget-cloud-sync" class="hidden trawell-card p-5 space-y-3">
         <div class="trawell-section-title" data-i18n="widgetCloudTitle">CLOUD SYNC • სინქრონიზაცია</div>
 
         <div id="sb-cloud-box" onclick="openAuthModal()" class="cursor-pointer bg-slate-50 hover:bg-[#F0FAFD] border border-slate-200 p-3 text-center space-y-1 transition">
@@ -605,7 +605,7 @@
       </div>
 
       <!-- WIDGET 3: SAVED TOURS MINI LIST -->
-      <div class="trawell-card p-5 space-y-3.5">
+      <div id="widget-saved-tours" class="hidden trawell-card p-5 space-y-3.5">
         <div class="trawell-section-title" data-i18n="widgetRecentTitle">SAVED TOURS • შენახული</div>
         <div id="sidebar-recent-favs" class="space-y-3"></div>
       </div>
@@ -1347,7 +1347,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=19').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=20').catch(() => {});
   });
 }
 
@@ -1755,15 +1755,26 @@ window.showToast = function(msg) {
 // ==================== AUTH & CLOUD UI HELPERS ====================
 window.updateAuthUI = function() {
   const user = window.fbRuntime?.user;
+  const isAuthed = !!user;
   const hasFb = !!window.fbRuntime?.auth;
   const dot = document.getElementById('auth-status-dot');
   const label = document.getElementById('header-auth-label');
   const sbStatus = document.getElementById('sb-cloud-status');
   const sbSub = document.getElementById('sb-cloud-sub');
 
+  const bannerBtn = document.getElementById('btn-change-banner');
+  const aboutWidget = document.getElementById('widget-about-me');
+  const cloudWidget = document.getElementById('widget-cloud-sync');
+  const savedWidget = document.getElementById('widget-saved-tours');
+
+  if (bannerBtn) bannerBtn.classList.toggle('hidden', !isAuthed);
+  if (aboutWidget) aboutWidget.classList.toggle('hidden', !isAuthed);
+  if (cloudWidget) cloudWidget.classList.toggle('hidden', !isAuthed);
+  if (savedWidget) savedWidget.classList.toggle('hidden', !isAuthed);
+
   document.getElementById('firebase-missing-alert').classList.toggle('hidden', hasFb);
-  document.getElementById('auth-logged-out-view').classList.toggle('hidden', !!user);
-  document.getElementById('auth-logged-in-view').classList.toggle('hidden', !user);
+  document.getElementById('auth-logged-out-view').classList.toggle('hidden', isAuthed);
+  document.getElementById('auth-logged-in-view').classList.toggle('hidden', !isAuthed);
 
   if (user) {
     const displayName = (window.state.profile && window.state.profile.name) || user.displayName || user.email?.split('@')[0] || 'User';
