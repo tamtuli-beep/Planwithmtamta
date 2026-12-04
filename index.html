@@ -6,7 +6,7 @@
       if ('caches' in window) {
         const names = await caches.keys();
         for (const name of names) {
-          if (name !== 'planwithmtamta-public-v34') {
+          if (name !== 'planwithmtamta-public-v35') {
             await caches.delete(name);
           }
         }
@@ -381,7 +381,7 @@
           <!-- STEP 3 -->
           <div id="step-panel-3" class="hidden space-y-5">
             <h3 class="text-lg font-extrabold text-slate-800" data-i18n="s3Title">რა ტიპის მოგზაურობა გსურთ?</h3>
-            <div id="interest-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            <div id="interest-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
             <div>
               <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2" data-i18n="s3FormatLabel">მოგზაურობის ფორმატი:</div>
               <div id="format-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
@@ -694,7 +694,7 @@
         </div>
       </div>
     </div>
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v30 • Side-Panel &amp; Stock Photos</div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v31 • 18 Tripographer Activities &amp; Stock Photos</div>
 </footer>
 
   <!-- ==================== AUTHENTICATION & ACCOUNT MODAL ==================== -->
@@ -1421,7 +1421,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=34').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=35').catch(() => {});
   });
 }
 
@@ -1479,7 +1479,7 @@ const I18N = {
     heroDesc: "გიდისა და ნებართვების რეალური წესები, ავტობუსების ხაზები, ფასები და გადახდის მეთოდები.",
     step1Tag: "01", step1Name: "მიმართულება",
     step2Tag: "02", step2Name: "ხანგრძლივობა",
-    step3Tag: "03", step3Name: "ინტერესები",
+    step3Tag: "03", step3Name: "აქტივობები",
     step4Tag: "04", step4Name: "დეტალები",
     s1Title: "სად მიემგზავრებით?",
     s1Sub: "ჩაწერეთ ქვეყანა, ქალაქი ან მწვერვალი — სისტემა ავტომატურად შეამოწმებს გიდისა და ნებართვის წესებს.",
@@ -1488,7 +1488,7 @@ const I18N = {
     s2Title: "რამდენ დღეს გეგმავთ?",
     s2Sub: "აირჩიეთ მზა ინტერვალი ან მიუთითეთ დღეების ზუსტი რაოდენობა.",
     s2Exact: "ზუსტი დღეების რაოდენობა:",
-    s3Title: "რა ტიპის მოგზაურობა გსურთ?",
+    s3Title: "აირჩიეთ სასურველი აქტივობები:",
     s3FormatLabel: "მოგზაურობის ფორმატი:",
     s4Title: "ბიუჯეტი, ტემპი და დეტალები",
     s4BudgetLabel: "ბიუჯეტის დონე:",
@@ -1597,7 +1597,7 @@ const I18N = {
     heroDesc: "Real mandatory guide & permit rules, bus lines, itemized prices, and payment methods.",
     step1Tag: "01", step1Name: "Destination",
     step2Tag: "02", step2Name: "Duration",
-    step3Tag: "03", step3Name: "Interests",
+    step3Tag: "03", step3Name: "Activities",
     step4Tag: "04", step4Name: "Details",
     s1Title: "Where are you heading?",
     s1Sub: "Enter a country, city, or peak — the system automatically checks guide & permit rules.",
@@ -1606,7 +1606,7 @@ const I18N = {
     s2Title: "How many days?",
     s2Sub: "Select a preset interval or set the exact number of days.",
     s2Exact: "Exact number of days:",
-    s3Title: "What style of travel do you want?",
+    s3Title: "Select your preferred activities:",
     s3FormatLabel: "Trip format:",
     s4Title: "Budget, pace & notes",
     s4BudgetLabel: "Budget level:",
@@ -1705,7 +1705,7 @@ window.state = {
   step: 1,
   destination: '',
   days: 5,
-  interests: ['mountain', 'photo'],
+  interests: ['hike_trek', 'photography'],
   format: 'auto',
   budget: 'mid',
   pace: 'balanced',
@@ -1739,12 +1739,24 @@ const DURATION_PRESETS = [
 ];
 
 const INTEREST_OPTIONS = [
-  { id: 'mountain', icon: '🏔️', ka: 'მთა, ტრეკინგი და სიმაღლე', en: 'Mountains & Trekking' },
-  { id: 'photo', icon: '🚁', ka: 'ფოტო, დრონი და ოქროს საათი', en: 'Photo, Drone & Golden Hour' },
-  { id: 'wildlife', icon: '🐢', ka: 'ველური ბუნება და კუები', en: 'Wildlife & Sea Turtles' },
-  { id: 'food', icon: '☕', ka: 'ესპრესო და ავთენტური გემოები', en: 'Espresso & Local Flavors' },
-  { id: 'culture', icon: '🏛️', ka: 'კულტურა და ისტორია', en: 'Culture & History' },
-  { id: 'sea', icon: '🌊', ka: 'ზღვა და ველური ყურეები', en: 'Sea & Wild Coves' }
+  { id: 'adventure_sports', icon: '🧗', ka: 'თავგადასავლები და სპორტი', en: 'Adventure & Sports' },
+  { id: 'arts_culture', icon: '🎨', ka: 'ხელოვნება და კულტურა', en: 'Arts & Culture' },
+  { id: 'beach_leisure', icon: '🏖️', ka: 'პლაჟი და დასვენება', en: 'Beach Leisure' },
+  { id: 'bicycle', icon: '🚴', ka: 'ველო-ტურები', en: 'Bicycle' },
+  { id: 'food_drink', icon: '🍷', ka: 'კვება და სასმელები', en: 'Food & Drink' },
+  { id: 'hike_trek', icon: '🥾', ka: 'ლაშქრობა და ტრეკინგი', en: 'Hike & Trek' },
+  { id: 'historical_education', icon: '🏛️', ka: 'ისტორია და შემეცნება', en: 'Historical & Education' },
+  { id: 'leisure_wellness', icon: '🧘', ka: 'რელაქსი და ველნესი', en: 'Leisure & Wellness' },
+  { id: 'local_gems', icon: '💎', ka: 'ლოკალური აღმოჩენები', en: 'Local Gems' },
+  { id: 'main_attractions', icon: '⭐', ka: 'მთავარი ღირსშესანიშნაობები', en: 'Main Attractions' },
+  { id: 'nature_wildlife', icon: '🌿', ka: 'ბუნება და ველური სამყარო', en: 'Nature & Wildlife' },
+  { id: 'nightlife_entertainment', icon: '🎭', ka: 'ღამის ცხოვრება და გართობა', en: 'Nightlife & Entertainment' },
+  { id: 'photography', icon: '📸', ka: 'ფოტოგრაფია', en: 'Photography' },
+  { id: 'road_trip', icon: '🚗', ka: 'საავტომობილო მოგზაურობა (Road Trip)', en: 'Road Trip' },
+  { id: 'shopping_markets', icon: '🛍️', ka: 'შოპინგი და ბაზრები', en: 'Shopping & Markets' },
+  { id: 'sustainability', icon: '♻️', ka: 'ეკო-ტურიზმი და მდგრადობა', en: 'Sustainability' },
+  { id: 'water_activities', icon: '🤿', ka: 'წყლის აქტივობები', en: 'Water Activities' },
+  { id: 'winter_activities', icon: '⛷️', ka: 'ზამთრის აქტივობები', en: 'Winter Activities' }
 ];
 
 const FORMAT_OPTIONS = [
@@ -2126,9 +2138,12 @@ function renderWizardOptions() {
   document.getElementById('interest-grid').innerHTML = INTEREST_OPTIONS.map(item => {
     const active = window.state.interests.includes(item.id);
     return `
-      <button type="button" onclick="toggleInterest('${item.id}')" class="p-3.5 border text-left flex items-center gap-3 transition ${active ? 'chip-selected' : 'border-[#E7E2DA] bg-white hover:border-[#C27849]'}">
-        <span class="text-xl">${item.icon}</span>
-        <span class="text-sm font-bold leading-snug">${item[l]}</span>
+      <button type="button" onclick="toggleInterest('${item.id}')" class="px-3 py-2.5 border text-left flex items-center justify-between gap-2 transition ${active ? 'chip-selected shadow-xs' : 'border-slate-200 bg-white hover:border-[#1CA3C8] text-slate-700'}">
+        <span class="flex items-center gap-2 min-w-0">
+          <span class="text-base shrink-0">${item.icon}</span>
+          <span class="text-xs font-bold leading-tight truncate" title="${item[l]}">${item[l]}</span>
+        </span>
+        <span class="text-[11px] font-extrabold shrink-0 ${active ? 'text-white' : 'text-slate-300'}">${active ? '✓' : '+'}</span>
       </button>
     `;
   }).join('');
@@ -2359,7 +2374,7 @@ async function generateItinerary() {
   const prompt = `Create a hyper-accurate, practical travel itinerary in ${langName} for:
 Destination: ${dest}
 Duration: ${window.state.days} days
-Interests: ${selectedInterests}
+Selected Activities & Interests: ${selectedInterests}
 Format preference: ${window.state.format}
 Budget level: ${window.state.budget}
 Pace: ${window.state.pace}
