@@ -1,4 +1,4 @@
-const CACHE_NAME = 'planwithmtamta-public-v23';
+const CACHE_NAME = 'planwithmtamta-public-v26';
 const ASSETS = [
   '/',
   '/index.html',
@@ -33,7 +33,8 @@ self.addEventListener('fetch', (event) => {
     url.includes('gstatic.com') ||
     url.includes('firebaseapp.com') ||
     url.includes('jsdelivr.net') ||
-    url.includes('unsplash.com')
+    url.includes('unsplash.com') ||
+    url.includes('wikimedia.org')
   ) {
     return;
   }
