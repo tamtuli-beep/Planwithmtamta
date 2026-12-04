@@ -6,7 +6,7 @@
       if ('caches' in window) {
         const names = await caches.keys();
         for (const name of names) {
-          if (name !== 'planwithmtamta-public-v36') {
+          if (name !== 'planwithmtamta-public-v37') {
             await caches.delete(name);
           }
         }
@@ -499,10 +499,44 @@
           <!-- DAY-BY-DAY EDITORIAL CHAPTERS -->
           <div id="days-list" class="space-y-5"></div>
 
-          <!-- SMART GEAR CHECKLIST -->
-          <div class="trawell-card p-6 space-y-4">
-            <div class="trawell-section-title" data-i18n="gearTitle">აღჭურვილობისა და ჩალაგების სია</div>
-            <div id="gear-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <!-- SMART GEAR, PACKING CHECKLIST & RECOMMENDATIONS -->
+          <div class="trawell-card p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="trawell-section-title" data-i18n="gearTitle">აღჭურვილობისა და ჩალაგების სია</div>
+              <span id="gear-progress-badge" class="px-2.5 py-0.5 text-[11px] font-extrabold bg-emerald-50 text-[#2F6F4E] border border-emerald-200">0 / 0</span>
+            </div>
+
+            <!-- Categorized Smart Gear & Packing Checklist -->
+            <div id="gear-list" class="space-y-4"></div>
+
+            <!-- Custom Gear Item Quick-Add -->
+            <div class="flex items-center gap-2 pt-1 no-print">
+              <input id="custom-gear-input" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomGearItem();}" class="flex-1 px-3 py-2 bg-[#FAF8F5] border border-[#E7E2DA] text-xs font-semibold text-stone-800 focus:border-[#1CA3C8] focus:outline-none" data-i18n-placeholder="customGearPlaceholder" placeholder="+ დაამატე საკუთარი ნივთი სიაში..." />
+              <button type="button" onclick="addCustomGearItem()" class="px-3.5 py-2 bg-[#1CA3C8] hover:bg-[#1384A3] text-white text-xs font-extrabold uppercase tracking-wider transition" data-i18n="btnAddGear">+ დამატება</button>
+            </div>
+
+            <!-- Practical Packing & Field Recommendations + Citizenship Visa Policy -->
+            <div id="packing-tips-wrap" class="bg-[#F0FAFD] border-l-4 border-l-[#1CA3C8] p-4 space-y-3.5">
+              <div id="visa-policy-card" class="bg-white border border-[#1CA3C8]/40 p-3.5 space-y-1.5 shadow-2xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-extrabold uppercase tracking-widest text-[#0E7490] flex items-center gap-1.5">
+                    <span data-i18n="visaPolicyTitle">🛂 სავიზო პოლიტიკა და შესვლის პირობები</span>
+                  </div>
+                  <span id="visa-policy-badge" class="px-2.5 py-0.5 text-[11px] font-extrabold bg-teal-50 text-[#0D9488] border border-teal-200"></span>
+                </div>
+                <div id="visa-policy-pair" class="text-[11px] font-bold text-slate-500"></div>
+                <p id="visa-policy-summary" class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed"></p>
+                <div id="visa-policy-details" class="text-xs text-slate-600 leading-relaxed"></div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="text-xs font-extrabold uppercase tracking-widest text-[#1384A3] flex items-center gap-1.5">
+                  <span>🧭</span>
+                  <span data-i18n="packingTipsTitle">პრაქტიკული რეკომენდაციები და ჩალაგების რჩევები</span>
+                </div>
+                <ul id="packing-tips-list" class="space-y-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed"></ul>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -571,6 +605,10 @@
         <div class="space-y-1.5">
           <input id="profile-name" type="text" onchange="saveProfile()" class="text-center font-extrabold text-lg text-slate-800 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-[#1CA3C8] focus:outline-none w-full" placeholder="შენი სახელი / ბლოგი" />
           <textarea id="profile-motto" rows="2" onchange="saveProfile()" class="text-center text-xs text-slate-500 font-semibold bg-transparent border border-transparent hover:border-slate-200 focus:border-[#1CA3C8] focus:outline-none w-full resize-none leading-relaxed" placeholder="მოკლე აღწერა ან სამოგზაურო დევიზი..."></textarea>
+          <div class="pt-1">
+            <label for="profile-citizenship" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1" data-i18n="profileCitizenshipLabel">🛂 მოქალაქეობა (სავიზო წესებისთვის)</label>
+            <select id="profile-citizenship" onchange="saveProfile()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 focus:border-[#1CA3C8] focus:outline-none text-xs font-bold text-slate-700 text-center cursor-pointer"></select>
+          </div>
           <button type="button" onclick="openAuthModal()" class="text-[11px] font-extrabold text-[#1CA3C8] hover:underline">✏️ ანგარიშში პროფილის, ფოტოს და ლოზუნგის რედაქტირება</button>
         </div>
 
@@ -630,6 +668,7 @@
               <option value="TBS">TBS • თბილისი</option>
               <option value="KUT">KUT • ქუთაისი</option>
               <option value="BUS">BUS • ბათუმი</option>
+              <option value="NKT">NKT • ნატახტარი</option>
             </select>
             <input id="deal-dest" name="flight_destination_city" type="search" onkeydown="if(event.key==='Enter'){event.preventDefault();searchFlightsInApp();}" autocomplete="new-password" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" class="col-span-3 px-2.5 py-1.5 bg-white border border-slate-300 text-[11px] font-bold text-slate-800 focus:border-[#1CA3C8] focus:outline-none" placeholder="მიმართულება (მაგ: რომი)" />
           </div>
@@ -685,9 +724,9 @@
           </a>
 
           <!-- Instagram -->
-          <a href="https://www.instagram.com/explore/tags/withmtamta/" target="_blank" rel="noopener noreferrer" aria-label="Instagram — #withmtamta" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#F58529]/15 via-[#DD2A7B]/15 to-[#8134AF]/15 hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] text-[#C13584] hover:text-white font-extrabold text-xs transition shadow-2xs">
+          <a href="https://www.instagram.com/mta.mta_traveler/" target="_blank" rel="noopener noreferrer" aria-label="Instagram — @mta.mta_traveler" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#F58529]/15 via-[#DD2A7B]/15 to-[#8134AF]/15 hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] text-[#C13584] hover:text-white font-extrabold text-xs transition shadow-2xs">
             <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-            <span>Instagram • #withmtamta</span>
+            <span>Instagram • @mta.mta_traveler</span>
           </a>
         </div>
         <div class="text-[11px] text-slate-400 font-semibold">
@@ -695,7 +734,7 @@
         </div>
       </div>
     </div>
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v32 • Auto Location Photos &amp; 8–10 Airlines Search</div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v34 • Verified Real &amp; Domestic Flights Only</div>
 </footer>
 
   <!-- ==================== AUTHENTICATION & ACCOUNT MODAL ==================== -->
@@ -791,8 +830,12 @@
               <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">დევიზი / ლოზუნგი</label>
               <input id="modal-profile-motto" type="text" class="w-full px-3 py-1.5 bg-white border border-slate-300 focus:border-[#1CA3C8] focus:outline-none text-xs font-semibold text-slate-700" placeholder="მაგ: იქ, სადაც მთები ცას ეხება..." />
             </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1" data-i18n="profileCitizenshipLabel">🛂 მოქალაქეობა (სავიზო წესებისთვის)</label>
+              <select id="modal-profile-citizenship" class="w-full px-3 py-1.5 bg-white border border-slate-300 focus:border-[#1CA3C8] focus:outline-none text-xs font-bold text-slate-800"></select>
+            </div>
             <button type="button" onclick="saveProfileFromModal()" class="w-full py-2 bg-[#0D9488] hover:bg-[#0F766E] text-white font-extrabold text-xs uppercase tracking-wider transition">
-              💾 პროფილისა და ლოზუნგის შენახვა
+              💾 პროფილისა და მოქალაქეობის შენახვა
             </button>
           </div>
 
@@ -1042,6 +1085,7 @@ window.fbRuntime = {
         const remoteProfile = {
           name: remote.profile?.name || localCachedProfile?.name || user.displayName || '',
           motto: remote.profile?.motto || localCachedProfile?.motto || '',
+          citizenship: remote.profile?.citizenship || localCachedProfile?.citizenship || '268',
           avatar: remote.profile?.avatar || localCachedProfile?.avatar || user.photoURL || '',
           banner: remote.profile?.banner || localCachedProfile?.banner || ''
         };
@@ -1061,6 +1105,7 @@ window.fbRuntime = {
         const initialProfile = {
           name: user.displayName || '',
           motto: '',
+          citizenship: '268',
           avatar: user.photoURL || '',
           banner: ''
         };
@@ -1121,6 +1166,7 @@ window.fbRuntime = {
           window.state.profile = {
             name: d.profile.name || '',
             motto: d.profile.motto || '',
+            citizenship: d.profile.citizenship || '268',
             avatar: d.profile.avatar || '',
             banner: d.profile.banner || ''
           };
@@ -1422,7 +1468,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=36').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=38').catch(() => {});
   });
 }
 
@@ -1512,7 +1558,10 @@ const I18N = {
     cardTransTitle: "🚌 ტრანსპორტი და ავტობუსები",
     cardPriceTitle: "💵 ფასები და ბიუჯეტი",
     cardPayTitle: "💳 გადახდის მეთოდები და ვალუტა",
-    gearTitle: "აღჭურვილობისა და ჩალაგების სია",
+    gearTitle: "აღჭურვილობის, ჩალაგების სია და რეკომენდაციები",
+    customGearPlaceholder: "+ დაამატე საკუთარი ნივთი ჩალაგების სიაში...",
+    btnAddGear: "+ დამატება",
+    packingTipsTitle: "პრაქტიკული რეკომენდაციები და ჩალაგების რჩევები",
     atlasTag: "WORLD ATLAS • 195 COUNTRIES",
     mapBoxTitle: "ინტერაქტიული მსოფლიო რუკა",
     mapBoxSub: "დააწკაპუნეთ ქვეყანაზე პირდაპირ რუკაზე ან მონიშნეთ ქვემოთ მოცემული კატალოგიდან",
@@ -1522,6 +1571,8 @@ const I18N = {
     favTitle: "ფავორიტი ტურების არქივი",
     favSub: "აქ ინახება თქვენ მიერ დაგენერირებული მარშრუტები და ჩეკლისტები.",
     widgetAboutTitle: "ABOUT ME • პროფილი",
+    profileCitizenshipLabel: "🛂 მოქალაქეობა (სავიზო წესებისთვის)",
+    visaPolicyTitle: "🛂 სავიზო პოლიტიკა და შესვლის პირობები",
     statCountries: "ქვეყანა",
     statWorld: "მსოფლიო",
     statTours: "ტური",
@@ -1630,7 +1681,10 @@ const I18N = {
     cardTransTitle: "🚌 Transport & Bus Lines",
     cardPriceTitle: "💵 Prices & Budget",
     cardPayTitle: "💳 Payment Methods & Currency",
-    gearTitle: "Smart Gear & Packing Checklist",
+    gearTitle: "Smart Gear, Packing Checklist & Recommendations",
+    customGearPlaceholder: "+ Add your own item to the packing list...",
+    btnAddGear: "+ Add",
+    packingTipsTitle: "Field Recommendations & Smart Packing Tips",
     atlasTag: "WORLD ATLAS • 195 COUNTRIES",
     mapBoxTitle: "Interactive World Map",
     mapBoxSub: "Click any country directly on the map or select from the catalog below",
@@ -1640,6 +1694,8 @@ const I18N = {
     favTitle: "Favorite Tours Archive",
     favSub: "Your saved itineraries, uploaded photos, and checklists live here.",
     widgetAboutTitle: "ABOUT ME • PROFILE",
+    profileCitizenshipLabel: "🛂 Citizenship (For Visa Rules)",
+    visaPolicyTitle: "🛂 Visa Policy & Entry Requirements",
     statCountries: "Countries",
     statWorld: "World",
     statTours: "Tours",
@@ -1712,7 +1768,7 @@ window.state = {
   pace: 'balanced',
   visited: JSON.parse(localStorage.getItem('vs_guest_visited') || '[]'),
   favorites: JSON.parse(localStorage.getItem('vs_guest_favorites') || '[]'),
-  profile: JSON.parse(localStorage.getItem('vs_guest_profile') || '{"name":"","motto":"","avatar":"","banner":""}'),
+  profile: Object.assign({ name: '', motto: '', citizenship: '268', avatar: '', banner: '' }, JSON.parse(localStorage.getItem('vs_guest_profile') || '{}')),
   apiKey: localStorage.getItem('vs_api_key') || '',
   syncApiKey: localStorage.getItem('vs_sync_apikey') === 'true',
   currentPlan: null,
@@ -2063,6 +2119,7 @@ function setLanguage(lang) {
     : 'px-1.5 py-0.5 rounded text-stone-500 hover:text-stone-900 transition';
 
   applyTranslations();
+  populateCitizenshipSelects();
   updateAuthUI();
   renderWizardOptions();
   renderCountryCatalog();
@@ -2462,8 +2519,10 @@ async function generateItinerary() {
 
   const langName = window.state.lang === 'ka' ? 'Georgian (ქართული)' : 'English';
   const selectedInterests = INTEREST_OPTIONS.filter(i => window.state.interests.includes(i.id)).map(i => i.en).join(', ');
+  const citCountry = getSelectedCitizenshipCountry();
 
   const prompt = `Create a hyper-accurate, practical travel itinerary in ${langName} for:
+Traveler Citizenship / Passport: ${citCountry.en} (${citCountry.ka})
 Destination: ${dest}
 Duration: ${window.state.days} days
 Selected Activities & Interests: ${selectedInterests}
@@ -2507,8 +2566,28 @@ Return ONLY valid JSON with this exact structure:
       "post_idea": "Ready-to-use social post & story shot idea"
     }
   ],
-  "gear": ["Gear item 1", "Gear item 2", "Gear item 3", "Gear item 4", "Gear item 5", "Gear item 6"]
+  "gear": [
+    { "category": "Clothing & Footwear", "items": ["Specific layered clothing & footwear adapted to exact altitude/weather", "Rain/wind shell & thermal base layer", "Extra socks & camp/evening shoes"] },
+    { "category": "Technical & Trail Gear", "items": ["Daypack/backpack capacity & rain cover", "Trekking poles / headlamp / sunglasses UV400", "Reusable water bottle/filter & trail snacks"] },
+    { "category": "Electronics & Photo/Drone", "items": ["Power bank (20,000mAh) & universal travel adapter", "Camera / action cam / extra batteries (keep warm in cold)", "Offline maps downloaded (Maps.me / Organic Maps / Google Offline)"] },
+    { "category": "Documents, Health & Hygiene", "items": ["Passport, travel insurance & offline copies of permits/bookings", "Personal first-aid kit (blister plasters, electrolytes, altitude/stomach meds)", "SPF 50+ sunscreen, lip balm & quick-dry microfiber towel"] }
+  ],
+  "visa_policy": {
+    "citizenship_en": "${citCountry.en}",
+    "destination_country_en": "Destination country name in English",
+    "status_badge": "Short status badge in ${langName} (e.g. 'უვიზო • 90 დღე' / 'e-Visa საჭიროა' / 'Visa on Arrival' / 'საელჩოს ვიზა')",
+    "summary": "Clear 1-2 sentence official visa & entry rule for a ${citCountry.en} passport holder traveling to this destination country (allowed stay days, e-Visa / ETA / Visa on Arrival / embassy visa).",
+    "requirements": "Specific entry documents required for ${citCountry.en} citizens (passport validity e.g. 6 months, return ticket, hotel booking, travel insurance, e-Visa portal or fee if applicable)."
+  },
+  "packing_recommendations": [
+    "Specific luggage weight/size rule for regional flights/buses on this route (e.g. cabin bag dimensions or duffel weight limit for porters)",
+    "Exact weather, temperature swing (day vs night), or terrain layering advice for this destination",
+    "Battery/drone/power-socket or water-safety practical tip specific to this country",
+    "Smart local packing hack (what NOT to overpack because it is cheaper/easier to buy or rent locally)"
+  ]
 }`;
+
+  // IMPORTANT: Localize the category names in "gear" into ${langName} as well!
 
   try {
     const data = await callGeminiProxy(prompt, 0.65);
@@ -2660,15 +2739,262 @@ function renderItineraryResult() {
     `;
   }).join('');
 
-  document.getElementById('gear-list').innerHTML = (p.gear || []).map((g, idx) => {
-    const gKey = `gear_${idx}`;
-    return `
-      <label class="flex items-center gap-2.5 p-2.5 bg-[#FAF8F5] border border-[#E7E2DA] cursor-pointer text-sm font-semibold text-stone-700">
-        <input type="checkbox" ${p.checkedItems?.[gKey] ? 'checked' : ''} onchange="toggleCheck('${gKey}')" class="text-[#2F6F4E]" />
-        <span>${g}</span>
-      </label>
+  renderGearAndRecommendations();
+}
+
+function getCategoryBadgeIcon(catName) {
+  const s = (catName || '').toLowerCase();
+  if (s.includes('cloth') || s.includes('foot') || s.includes('ტანსაცმ') || s.includes('ფეხსაცმ')) return '🧥';
+  if (s.includes('tech') || s.includes('trail') || s.includes('აღჭურვ') || s.includes('ლაშქრ')) return '🎒';
+  if (s.includes('electr') || s.includes('photo') || s.includes('ელექტრ') || s.includes('ფოტო') || s.includes('დრონ')) return '🔋';
+  if (s.includes('doc') || s.includes('health') || s.includes('med') || s.includes('დოკუმ') || s.includes('აფთიაქ') || s.includes('ჰიგიენ')) return '🩺';
+  if (s.includes('custom') || s.includes('დამატებ') || s.includes('საკუთარ')) return '✨';
+  return '🧳';
+}
+
+function renderVisaPolicyBlock() {
+  const p = window.state.currentPlan;
+  const card = document.getElementById('visa-policy-card');
+  if (!p || !card) return;
+  const isKa = window.state.lang === 'ka';
+  const cit = getSelectedCitizenshipCountry();
+  const destEn = p.country_en || window.state.destination || '';
+  const destMatch = COUNTRIES_195.find(c =>
+    destEn.toLowerCase().includes(c.en.toLowerCase()) || c.en.toLowerCase().includes(destEn.toLowerCase())
+  );
+  const destLabel = destMatch ? (isKa ? destMatch.ka : destMatch.en) : destEn;
+  const citLabel = isKa ? cit.ka : cit.en;
+
+  const pairEl = document.getElementById('visa-policy-pair');
+  const badgeEl = document.getElementById('visa-policy-badge');
+  const sumEl = document.getElementById('visa-policy-summary');
+  const detEl = document.getElementById('visa-policy-details');
+
+  if (pairEl) {
+    pairEl.textContent = isKa
+      ? `მოქალაქეობა: ${citLabel} → დანიშნულების ქვეყანა: ${destLabel}`
+      : `Citizenship: ${citLabel} → Destination: ${destLabel}`;
+  }
+
+  // Same country (domestic travel)
+  if (destMatch && destMatch.id === cit.id) {
+    if (badgeEl) badgeEl.textContent = isKa ? 'შიდა მოგზაურობა • ვიზა არ სჭირდება' : 'Domestic • No Visa Needed';
+    if (sumEl) sumEl.textContent = isKa
+      ? `${citLabel}-ის მოქალაქეებისთვის ქვეყნის შიგნით გადაადგილებისთვის ვიზა არ მოითხოვება — საკმარისია მოქმედი პირადობის მოწმობა ან პასპორტი.`
+      : `No visa is required for ${citLabel} citizens traveling domestically — a valid national ID or passport is sufficient.`;
+    if (detEl) detEl.textContent = '';
+    return;
+  }
+
+  const vp = p.visa_policy;
+  if (vp && vp.summary && (!vp.citizenship_en || vp.citizenship_en.toLowerCase() === cit.en.toLowerCase())) {
+    if (badgeEl) badgeEl.textContent = vp.status_badge || (isKa ? 'სავიზო ინფორმაცია' : 'Visa Info');
+    if (sumEl) sumEl.textContent = vp.summary;
+    if (detEl) detEl.textContent = vp.requirements ? `📋 ${vp.requirements}` : '';
+  } else {
+    // Older saved plan or citizenship changed after generation -> fetch accurate visa policy automatically
+    if (badgeEl) badgeEl.textContent = isKa ? 'მოწმდება...' : 'Checking...';
+    if (sumEl) sumEl.textContent = isKa
+      ? `მოწმდება სავიზო პოლიტიკა (${citLabel} → ${destLabel})...`
+      : `Checking visa policy (${citLabel} → ${destLabel})...`;
+    if (detEl) detEl.textContent = '';
+    refreshVisaPolicyForCurrentPlan();
+  }
+}
+
+async function refreshVisaPolicyForCurrentPlan() {
+  const p = window.state.currentPlan;
+  if (!p) return;
+  const isKa = window.state.lang === 'ka';
+  const langName = isKa ? 'Georgian (ქართული)' : 'English';
+  const cit = getSelectedCitizenshipCountry();
+  const destEn = p.country_en || window.state.destination || '';
+  if (!destEn) return;
+
+  const badgeEl = document.getElementById('visa-policy-badge');
+  const sumEl = document.getElementById('visa-policy-summary');
+  const detEl = document.getElementById('visa-policy-details');
+  const pairEl = document.getElementById('visa-policy-pair');
+
+  const destMatch = COUNTRIES_195.find(c =>
+    destEn.toLowerCase().includes(c.en.toLowerCase()) || c.en.toLowerCase().includes(destEn.toLowerCase())
+  );
+  const destLabel = destMatch ? (isKa ? destMatch.ka : destMatch.en) : destEn;
+  const citLabel = isKa ? cit.ka : cit.en;
+
+  if (pairEl) {
+    pairEl.textContent = isKa
+      ? `მოქალაქეობა: ${citLabel} → დანიშნულების ქვეყანა: ${destLabel}`
+      : `Citizenship: ${citLabel} → Destination: ${destLabel}`;
+  }
+
+  if (destMatch && destMatch.id === cit.id) {
+    renderVisaPolicyBlock();
+    return;
+  }
+
+  if (badgeEl) badgeEl.textContent = isKa ? '⏳ მოწმდება' : '⏳ Checking';
+  if (sumEl) sumEl.textContent = isKa
+    ? `მოწმდება სავიზო პოლიტიკა (${citLabel} → ${destLabel})...`
+    : `Checking visa policy (${citLabel} → ${destLabel})...`;
+  if (detEl) detEl.textContent = '';
+
+  try {
+    const prompt = `Provide accurate, up-to-date official visa policy in ${langName} for a citizen/passport holder of ${cit.en} (${cit.ka}) traveling to ${destEn} for tourism.
+Return ONLY valid JSON:
+{
+  "citizenship_en": "${cit.en}",
+  "destination_country_en": "${destEn}",
+  "status_badge": "Short status badge in ${langName} (e.g. 'უვიზო • 90 დღე' or 'e-Visa საჭიროა' or 'Visa on Arrival' or 'საელჩოს ვიზა')",
+  "summary": "Clear 1-2 sentence explanation of visa requirement, permitted duration of stay, and application method for ${cit.en} citizens entering ${destEn}.",
+  "requirements": "Required entry documents (passport validity, return ticket, accommodation proof, travel insurance, official e-Visa/ETA requirement if any)."
+}`;
+    const data = await callGeminiProxy(prompt, 0.1);
+    let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+    const parsed = JSON.parse(raw);
+    p.visa_policy = parsed;
+    if (window.state.currentPlan === p) {
+      if (badgeEl) badgeEl.textContent = parsed.status_badge || '';
+      if (sumEl) sumEl.textContent = parsed.summary || '';
+      if (detEl) detEl.textContent = parsed.requirements ? `📋 ${parsed.requirements}` : '';
+      autoUpdateSavedFavorite();
+    }
+  } catch (err) {
+    if (sumEl) {
+      sumEl.textContent = isKa
+        ? `${citLabel}-ის მოქალაქეებისთვის ${destLabel}-ში გამგზავრებამდე გადაამოწმეთ საკონსულოს ან ოფიციალური სავიზო პორტალის მოთხოვნები.`
+        : `Verify official embassy or e-Visa portal requirements for ${citLabel} citizens traveling to ${destLabel}.`;
+    }
+    if (badgeEl) badgeEl.textContent = isKa ? 'სავიზო წესი' : 'Visa Rule';
+  }
+}
+
+function renderGearAndRecommendations() {
+  const p = window.state.currentPlan;
+  if (!p) return;
+  const isKa = window.state.lang === 'ka';
+  const gearData = Array.isArray(p.gear) ? p.gear : [];
+
+  let totalItems = 0;
+  let checkedCount = 0;
+
+  // Support both rich categorized objects [{category, items:[]}] and legacy flat string arrays
+  const isCategorized = gearData.length > 0 && typeof gearData[0] === 'object' && Array.isArray(gearData[0].items);
+
+  if (isCategorized) {
+    document.getElementById('gear-list').innerHTML = gearData.map((group, gIdx) => {
+      const icon = getCategoryBadgeIcon(group.category);
+      const itemsHtml = (group.items || []).map((itemText, iIdx) => {
+        const gKey = `gear_${gIdx}_${iIdx}`;
+        const isChecked = !!p.checkedItems?.[gKey];
+        totalItems++;
+        if (isChecked) checkedCount++;
+        return `
+          <label class="flex items-start gap-2.5 p-2.5 bg-[#FAF8F5] hover:bg-[#F3EFEA] border border-[#E7E2DA] cursor-pointer text-xs sm:text-sm font-semibold text-stone-700 transition">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleGearCheck('${gKey}')" class="mt-0.5 text-[#2F6F4E]" />
+            <span class="${isChecked ? 'line-through text-stone-400' : ''}">${itemText}</span>
+          </label>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5 border-b border-[#E7E2DA] pb-1">
+            <span>${icon}</span>
+            <span>${group.category}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${itemsHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    document.getElementById('gear-list').innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        ${gearData.map((g, idx) => {
+          const gKey = `gear_${idx}`;
+          const isChecked = !!p.checkedItems?.[gKey];
+          totalItems++;
+          if (isChecked) checkedCount++;
+          return `
+            <label class="flex items-start gap-2.5 p-2.5 bg-[#FAF8F5] hover:bg-[#F3EFEA] border border-[#E7E2DA] cursor-pointer text-xs sm:text-sm font-semibold text-stone-700 transition">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleGearCheck('${gKey}')" class="mt-0.5 text-[#2F6F4E]" />
+              <span class="${isChecked ? 'line-through text-stone-400' : ''}">${g}</span>
+            </label>
+          `;
+        }).join('')}
+      </div>
     `;
-  }).join('');
+  }
+
+  const badge = document.getElementById('gear-progress-badge');
+  if (badge) {
+    badge.textContent = `${checkedCount} / ${totalItems} ${isKa ? 'მზადაა' : 'packed'}`;
+  }
+
+  // Render Visa Policy for user's selected citizenship -> destination country
+  renderVisaPolicyBlock();
+
+  // Render practical packing recommendations (with smart fallback if older saved tour lacks field)
+  const tipsWrap = document.getElementById('packing-tips-wrap');
+  const tipsList = document.getElementById('packing-tips-list');
+  if (tipsWrap && tipsList) {
+    let recs = Array.isArray(p.packing_recommendations) && p.packing_recommendations.length > 0
+      ? p.packing_recommendations
+      : (isKa ? [
+          'ჩაალაგეთ ტანსაცმელი ფენებად (Layering პრინციპი), რათა სწრაფად მოერგოთ დღისა და ღამის ტემპერატურის ცვლილებას.',
+          'მნიშვნელოვანი დოკუმენტები, ფული, პაუერბანკი და ელექტრონიკა ყოველთვის იქონიეთ ხელბარგში.',
+          'წინასწარ ჩამოტვირთეთ ოფლაინ რუკები (Organic Maps / Google Offline) და შეინახეთ ჯავშნების PDF ასლები ტელეფონში.',
+          'დატოვეთ ჩანთაში ~15% თავისუფალი ადგილი ადგილობრივი სუვენირებისა და გზაში შეძენილი ნივთებისთვის.'
+        ] : [
+          'Pack using the 3-layer system (base, insulating, waterproof shell) to adapt quickly to microclimate and elevation swings.',
+          'Keep passports, cash, power banks, and spare lithium batteries strictly in your carry-on daypack.',
+          'Download offline maps (Organic Maps / Google Maps Offline) and save PDF copies of permits and bookings locally.',
+          'Leave ~15% spare volume in your bag for local finds, snacks, and return packing.'
+        ]);
+
+    tipsList.innerHTML = recs.map(tip => `
+      <li class="flex items-start gap-2">
+        <span class="text-[#1CA3C8] font-extrabold mt-0.5">✓</span>
+        <span>${tip}</span>
+      </li>
+    `).join('');
+  }
+}
+
+function toggleGearCheck(key) {
+  toggleCheck(key);
+  renderGearAndRecommendations();
+}
+
+function addCustomGearItem() {
+  const input = document.getElementById('custom-gear-input');
+  if (!input || !window.state.currentPlan) return;
+  const val = input.value.trim();
+  if (!val) return;
+  const isKa = window.state.lang === 'ka';
+  const p = window.state.currentPlan;
+  p.gear = Array.isArray(p.gear) ? p.gear : [];
+
+  const isCategorized = p.gear.length > 0 && typeof p.gear[0] === 'object' && Array.isArray(p.gear[0].items);
+  if (isCategorized) {
+    const customLabel = isKa ? 'დამატებითი პირადი ნივთები' : 'Custom Added Items';
+    let customGroup = p.gear.find(g => g.category === customLabel);
+    if (!customGroup) {
+      customGroup = { category: customLabel, items: [] };
+      p.gear.push(customGroup);
+    }
+    customGroup.items.push(val);
+  } else {
+    p.gear.push(val);
+  }
+
+  input.value = '';
+  renderGearAndRecommendations();
+  autoUpdateSavedFavorite();
+  showToast(isKa ? 'ნივთი დაემატა სიაში!' : 'Item added to checklist!');
 }
 
 function toggleCheck(key) {
@@ -2777,6 +3103,23 @@ function copyItineraryText() {
   (p.days || []).forEach(d => {
     txt += `Day ${d.day}: ${d.title}\n- ${d.morning}\n- ${d.afternoon}\n- ${d.evening}\n\n`;
   });
+  if (p.visa_policy && p.visa_policy.summary) {
+    txt += `--- VISA POLICY (${p.visa_policy.status_badge || ''}) ---\n${p.visa_policy.summary}\n${p.visa_policy.requirements || ''}\n\n`;
+  }
+  if (Array.isArray(p.gear) && p.gear.length) {
+    txt += `--- GEAR & PACKING LIST ---\n`;
+    p.gear.forEach(g => {
+      if (typeof g === 'object' && Array.isArray(g.items)) {
+        txt += `[${g.category}]\n` + g.items.map(i => `  • ${i}`).join('\n') + '\n';
+      } else {
+        txt += `• ${g}\n`;
+      }
+    });
+    txt += '\n';
+  }
+  if (Array.isArray(p.packing_recommendations) && p.packing_recommendations.length) {
+    txt += `--- RECOMMENDATIONS ---\n` + p.packing_recommendations.map(r => `✓ ${r}`).join('\n') + '\n';
+  }
   navigator.clipboard.writeText(txt).then(() => {
     showToast(window.state.lang === 'ka' ? 'ტექსტი დაკოპირდა' : 'Copied to clipboard');
   });
@@ -2857,7 +3200,7 @@ function persistLocalState() {
   try {
     localStorage.setItem(p + 'visited', JSON.stringify(window.state.visited || []));
     localStorage.setItem(p + 'favorites', JSON.stringify(window.state.favorites || []));
-    localStorage.setItem(p + 'profile', JSON.stringify(window.state.profile || { name: '', motto: '', avatar: '', banner: '' }));
+    localStorage.setItem(p + 'profile', JSON.stringify(window.state.profile || { name: '', motto: '', citizenship: '268', avatar: '', banner: '' }));
   } catch (e) {
     console.warn('LocalStorage quota warning:', e);
   }
@@ -2871,7 +3214,7 @@ window.resetToInitialGuestState = function(isSwitchingUser = false) {
 
   window.state.visited = [];
   window.state.favorites = [];
-  window.state.profile = { name: '', motto: '', avatar: '', banner: '' };
+  window.state.profile = { name: '', motto: '', citizenship: '268', avatar: '', banner: '' };
   window.state.currentPlan = null;
   window.state.destination = '';
   window.state.days = 5;
@@ -3029,6 +3372,8 @@ const CURATED_FLIGHT_DEALS = [
 ];
 
 const AIRLINE_OFFICIAL_SITES = {
+  "vanilla sky": { name: "Vanilla Sky Georgia", url: "https://ticket.vanillasky.ge/", badge: "VSK" },
+  "service air": { name: "Vanilla Sky Georgia", url: "https://ticket.vanillasky.ge/", badge: "VSK" },
   "wizz air": { name: "Wizz Air", url: "https://wizzair.com/", badge: "WIZZ" },
   "pegasus": { name: "Pegasus Airlines", url: "https://www.flypgs.com/", badge: "PC" },
   "ajet": { name: "AJet", url: "https://ajet.com/", badge: "VF" },
@@ -3079,6 +3424,104 @@ function resolveAirlineOfficial(airlineName, explicitUrl) {
     }
   }
   return { name: airlineName || 'Airline', url: 'https://www.skyscanner.net/' };
+}
+
+function getDomesticGeorgiaFlights(origin, dest, lang) {
+  const q = (dest || '').toLowerCase().trim();
+  if (!q) return null;
+
+  const isMestia = /mestia|svaneti|ushguli|მესტია|სვანეთ|უშგულ/.test(q);
+  const isAmbrolauri = /ambrolauri|racha|ამბროლაურ|რაჭა/.test(q);
+  const isBatumi = /batumi|adjara|ბათუმ|აჭარა/.test(q);
+  const isKutaisi = /kutaisi|imereti|ქუთაის|იმერეთ/.test(q);
+  const isTbilisi = /tbilisi|natakhtari|თბილის|ნატახტარ/.test(q);
+  const isOtherDomesticNoAirport = /tusheti|omalo|kazbegi|stepantsminda|borjomi|bakuriani|gudauri|sighnaghi|telavi|zugdidi|gori|vardzia|martvili|თუშეთ|ომალო|ყაზბეგ|სტეფანწმინდ|ბორჯომ|ბაკურიან|გუდაურ|სიღნაღ|თელავ|ზუგდიდ|გორ|ვარძი|მარტვილ/.test(q);
+
+  if (isMestia) {
+    return {
+      isDomestic: true,
+      noteKa: "საქართველოს შიდა რეისი: მესტიის მიმართულებით საერთაშორისო ავიაკომპანიები (Wizz Air, Pegasus, AJet) არ დაფრინავენ. რეისებს ასრულებს მხოლოდ Vanilla Sky Georgia (მცირე ზომის L-410 თვითმფრინავით, ამინდზე დამოკიდებული).",
+      noteEn: "Domestic Georgia flight: International airlines (Wizz Air, Pegasus, AJet) do not fly to Mestia. Operated exclusively by Vanilla Sky Georgia (L-410 turboprop, weather-dependent).",
+      flights: [
+        {
+          airline: "Vanilla Sky Georgia",
+          route: "NKT (ნატახტარი) → UGMS (მესტია)",
+          type: lang === 'ka' ? "შიდა რეისი (თბილისიდან ~30 წთ-ში ნატახტარის აეროდრომიდან)" : "Domestic Flight (from Natakhtari airfield near Tbilisi)",
+          duration: "45 წთ",
+          price: "90 ₾ (ერთი გზა)",
+          days: lang === 'ka' ? "ორშ, ოთხ, პარ, კვ (სეზონურად ყოველდღე)" : "Mon, Wed, Fri, Sun (daily in peak season)",
+          officialUrl: "https://ticket.vanillasky.ge/"
+        },
+        {
+          airline: "Vanilla Sky Georgia",
+          route: "KUT (ქუთაისი) → UGMS (მესტია)",
+          type: lang === 'ka' ? "შიდა რეისი (ქუთაისის აეროპორტიდან)" : "Domestic Flight (from Kutaisi Airport)",
+          duration: "35 წთ",
+          price: "50 ₾ (ერთი გზა)",
+          days: lang === 'ka' ? "ორშაბათი, პარასკევი" : "Mon, Fri",
+          officialUrl: "https://ticket.vanillasky.ge/"
+        }
+      ]
+    };
+  }
+
+  if (isAmbrolauri) {
+    return {
+      isDomestic: true,
+      noteKa: "საქართველოს შიდა რეისი: ამბროლაურის (რაჭა) მიმართულებით რეისებს ასრულებს მხოლოდ Vanilla Sky Georgia.",
+      noteEn: "Domestic Georgia flight: Ambrolauri (Racha) is operated exclusively by Vanilla Sky Georgia.",
+      flights: [
+        {
+          airline: "Vanilla Sky Georgia",
+          route: "NKT (ნატახტარი) → UGAM (ამბროლაური)",
+          type: lang === 'ka' ? "შიდა რეისი (ნატახტარის აეროდრომიდან)" : "Domestic Flight (from Natakhtari airfield)",
+          duration: "35 წთ",
+          price: "50 ₾ (ერთი გზა)",
+          days: lang === 'ka' ? "პარასკევი, კვირა" : "Fri, Sun",
+          officialUrl: "https://ticket.vanillasky.ge/"
+        }
+      ]
+    };
+  }
+
+  if (isBatumi) {
+    return {
+      isDomestic: true,
+      noteKa: "საქართველოს შიდა რეისი: თბილისი–ბათუმის შიდა ავიარეისს ასრულებს Vanilla Sky Georgia.",
+      noteEn: "Domestic Georgia flight: Tbilisi–Batumi domestic route is operated by Vanilla Sky Georgia.",
+      flights: [
+        {
+          airline: "Vanilla Sky Georgia",
+          route: "TBS (თბილისი) → BUS (ბათუმი)",
+          type: lang === 'ka' ? "შიდა რეისი (პირდაპირი)" : "Domestic Direct Flight",
+          duration: "55 წთ",
+          price: "125 ₾ (ერთი გზა)",
+          days: lang === 'ka' ? "სეზონური / კვირაში რამდენჯერმე" : "Seasonal / several times weekly",
+          officialUrl: "https://ticket.vanillasky.ge/"
+        }
+      ]
+    };
+  }
+
+  if (isKutaisi || isTbilisi) {
+    return {
+      isDomestic: true,
+      noteKa: "ამ ქალაქებს შორის რეგულარული კომერციული შიდა ავიარეისი არ სრულდება — გადაადგილება ხდება მატარებლით (Georgian Railway) ან მიკროავტობუსით/ავტობუსით (Georgian Bus / Omnibus).",
+      noteEn: "There are no regular commercial domestic flights between these cities — travel by Georgian Railway train or intercity coach (Georgian Bus / Omnibus).",
+      flights: []
+    };
+  }
+
+  if (isOtherDomesticNoAirport) {
+    return {
+      isDomestic: true,
+      noteKa: "ამ ლოკაციაზე სამგზავრო აეროპორტი არ არსებობს და კომერციული ავიარეისები არ სრულდება. გადაადგილება შესაძლებელია სახმელეთო ტრანსპორტით (მარშრუტკა / 4x4 / ავტომობილი).",
+      noteEn: "There is no commercial passenger airport at this domestic destination. Travel is by ground transport (marshrutka / 4x4 / car).",
+      flights: []
+    };
+  }
+
+  return null;
 }
 
 function getFallbackInAppFlights(origin, dest, lang) {
@@ -3244,131 +3687,132 @@ function getFallbackInAppFlights(origin, dest, lang) {
     ];
   }
 
-  // Default comprehensive Europe & International matrix (8–9 airlines)
-  const list = [
-    {
-      airline: "Wizz Air",
-      route: `KUT → ${dLabel}`,
-      type: lang === 'ka' ? "პირდაპირი / დაბალბიუჯეტური (ქუთაისიდან)" : "Direct / Low-cost (from KUT)",
-      duration: "3სთ 45წთ – 4სთ 40წთ",
-      price: "€35 – €89",
-      days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
-      officialUrl: "https://wizzair.com/"
-    },
-    {
-      airline: "Pegasus Airlines",
-      route: `${origin} → SAW → ${dLabel}`,
-      type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი SAW)" : "1 Stop (Istanbul SAW)",
-      duration: "5სთ 15წთ+",
-      price: "$85 – $145",
-      days: lang === 'ka' ? "ყოველდღე" : "Daily",
-      officialUrl: "https://www.flypgs.com/"
-    },
-    {
-      airline: "AJet",
-      route: `${origin} → SAW / ESB → ${dLabel}`,
-      type: lang === 'ka' ? "დაბალბიუჯეტური ტარიფი" : "Low-cost Fare",
-      duration: "5სთ 25წთ+",
-      price: "$79 – $135",
-      days: lang === 'ka' ? "ორშ, ოთხ, პარ, კვ" : "Mon, Wed, Fri, Sun",
-      officialUrl: "https://ajet.com/"
-    },
-    {
-      airline: "Georgian Airways",
-      route: `TBS → ${dLabel}`,
-      type: lang === 'ka' ? "პირდაპირი რეისი" : "Direct Flight",
-      duration: "3სთ 30წთ – 4სთ 40წთ",
-      price: "€145 – €240",
-      days: lang === 'ka' ? "კვირაში 2–3 რეისი" : "2–3x weekly",
-      officialUrl: "https://www.georgian-airways.com/"
-    },
-    {
-      airline: "Turkish Airlines",
-      route: `${origin} → IST → ${dLabel}`,
-      type: lang === 'ka' ? "ბარგით და კვებით" : "Full-service + Baggage",
-      duration: "5სთ 10წთ+",
-      price: "$165 – €260",
-      days: lang === 'ka' ? "ყოველდღე" : "Daily",
-      officialUrl: "https://www.turkishairlines.com/"
-    },
-    {
-      airline: "LOT Polish Airlines",
-      route: `TBS → WAW → ${dLabel}`,
-      type: lang === 'ka' ? "1 გადაჯდომა (ვარშავა WAW)" : "1 Stop (Warsaw WAW)",
-      duration: "5სთ 45წთ+",
-      price: "€155 – €245",
-      days: lang === 'ka' ? "ყოველდღე" : "Daily",
-      officialUrl: "https://www.lot.com/"
-    },
-    {
-      airline: "Lufthansa",
-      route: `TBS → MUC / FRA → ${dLabel}`,
-      type: lang === 'ka' ? "1 გადაჯდომა (მიუნხენი/ფრანკფურტი)" : "1 Stop (Munich / Frankfurt)",
-      duration: "6სთ 05წთ+",
-      price: "€185 – €290",
-      days: lang === 'ka' ? "ყოველდღე" : "Daily",
-      officialUrl: "https://www.lufthansa.com/"
-    },
-    {
-      airline: "airBaltic",
-      route: `TBS / BUS → RIX → ${dLabel}`,
-      type: lang === 'ka' ? "1 გადაჯდომა (რიგა RIX)" : "1 Stop (Riga RIX)",
-      duration: "6სთ 15წთ+",
-      price: "€129 – €215",
-      days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
-      officialUrl: "https://www.airbaltic.com/"
-    },
-    {
-      airline: "Aegean Airlines",
-      route: `TBS → ATH → ${dLabel}`,
-      type: lang === 'ka' ? "1 გადაჯდომა (ათენი ATH)" : "1 Stop (Athens ATH)",
-      duration: "5სთ 30წთ+",
-      price: "€139 – €225",
-      days: lang === 'ka' ? "ორშ, ოთხ, პარ, კვ" : "Mon, Wed, Fri, Sun",
-      officialUrl: "https://en.aegeanair.com/"
-    }
-  ];
+  // Only show generic international hub carriers when NO specific destination was typed (browse mode)
+  if (!q) {
+    const list = [
+      {
+        airline: "Wizz Air",
+        route: "KUT → ევროპა (რომი, მილანი, ვენა, ათენი, ბერლინი...)",
+        type: lang === 'ka' ? "პირდაპირი / დაბალბიუჯეტური (ქუთაისიდან)" : "Direct / Low-cost (from KUT)",
+        duration: "3სთ 45წთ – 4სთ 40წთ",
+        price: "€35 – €89",
+        days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
+        officialUrl: "https://wizzair.com/"
+      },
+      {
+        airline: "Pegasus Airlines",
+        route: `${origin} → SAW → ევროპა / აზია`,
+        type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი SAW)" : "1 Stop (Istanbul SAW)",
+        duration: "5სთ 15წთ+",
+        price: "$85 – $145",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.flypgs.com/"
+      },
+      {
+        airline: "AJet",
+        route: `${origin} → SAW / ESB → ევროპა / ახლო აღმოსავლეთი`,
+        type: lang === 'ka' ? "დაბალბიუჯეტური ტარიფი" : "Low-cost Fare",
+        duration: "5სთ 25წთ+",
+        price: "$79 – $135",
+        days: lang === 'ka' ? "ორშ, ოთხ, პარ, კვ" : "Mon, Wed, Fri, Sun",
+        officialUrl: "https://ajet.com/"
+      },
+      {
+        airline: "Georgian Airways",
+        route: "TBS → ევროპა (პარიზი, ვენა, ამსტერდამი, ბერლინი, მილანი...)",
+        type: lang === 'ka' ? "პირდაპირი რეისი" : "Direct Flight",
+        duration: "3სთ 30წთ – 4სთ 40წთ",
+        price: "€145 – €240",
+        days: lang === 'ka' ? "კვირაში 2–3 რეისი" : "2–3x weekly",
+        officialUrl: "https://www.georgian-airways.com/"
+      },
+      {
+        airline: "Turkish Airlines",
+        route: `${origin} → IST → მსოფლიო ქსელი`,
+        type: lang === 'ka' ? "ბარგით და კვებით" : "Full-service + Baggage",
+        duration: "5სთ 10წთ+",
+        price: "$165 – €260",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.turkishairlines.com/"
+      },
+      {
+        airline: "LOT Polish Airlines",
+        route: "TBS → WAW → ევროპა / აშშ",
+        type: lang === 'ka' ? "1 გადაჯდომა (ვარშავა WAW)" : "1 Stop (Warsaw WAW)",
+        duration: "5სთ 45წთ+",
+        price: "€155 – €245",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.lot.com/"
+      },
+      {
+        airline: "Lufthansa",
+        route: "TBS → MUC / FRA → ევროპა / მსოფლიო",
+        type: lang === 'ka' ? "1 გადაჯდომა (მიუნხენი/ფრანკფურტი)" : "1 Stop (Munich / Frankfurt)",
+        duration: "6სთ 05წთ+",
+        price: "€185 – €290",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.lufthansa.com/"
+      },
+      {
+        airline: "airBaltic",
+        route: "TBS / BUS → RIX → ჩრდ. ევროპა / ბალტიისპირეთი",
+        type: lang === 'ka' ? "1 გადაჯდომა (რიგა RIX)" : "1 Stop (Riga RIX)",
+        duration: "6სთ 15წთ+",
+        price: "€129 – €215",
+        days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
+        officialUrl: "https://www.airbaltic.com/"
+      },
+      {
+        airline: "Aegean Airlines",
+        route: "TBS → ATH → საბერძნეთი / ევროპა",
+        type: lang === 'ka' ? "1 გადაჯდომა (ათენი ATH)" : "1 Stop (Athens ATH)",
+        duration: "5სთ 30წთ+",
+        price: "€139 – €225",
+        days: lang === 'ka' ? "ორშ, ოთხ, პარ, კვ" : "Mon, Wed, Fri, Sun",
+        officialUrl: "https://en.aegeanair.com/"
+      }
+    ];
+    if (isKut) return list.sort((a, b) => (a.airline === 'Wizz Air' ? -1 : b.airline === 'Wizz Air' ? 1 : 0));
+    if (isBus) return list.map(item => item.route.startsWith('TBS →') ? { ...item, route: item.route.replace('TBS →', 'BUS / TBS →') } : item);
+    return list;
+  }
 
-  if (isKut) {
-    return list.sort((a, b) => (a.airline === 'Wizz Air' ? -1 : b.airline === 'Wizz Air' ? 1 : 0));
-  }
-  if (isBus) {
-    return list.map(item => item.route.startsWith('TBS →') ? { ...item, route: item.route.replace('TBS →', 'BUS / TBS →') } : item);
-  }
-  return list;
+  return null;
 }
 
-function renderFlightCardsList(resultsBox, flights, headerLabel, l, isAiEnriched) {
+function renderFlightCardsList(resultsBox, flights, headerLabel, l, statusNote, isWarning) {
   resultsBox.classList.remove('hidden');
   resultsBox.innerHTML = `
     <div class="bg-[#F0FAFD] border border-[#1CA3C8]/50 p-3 space-y-2">
       <div class="flex items-center justify-between gap-2 border-b border-[#1CA3C8]/25 pb-1.5">
-        <span class="text-[11px] font-extrabold text-[#0E7490]">✈️ ${headerLabel} (${flights.length})</span>
+        <span class="text-[11px] font-extrabold text-[#0E7490]">✈️ ${headerLabel}${flights.length ? ` (${flights.length})` : ''}</span>
         <button type="button" onclick="document.getElementById('inapp-flight-results').classList.add('hidden')" class="text-[11px] font-extrabold text-slate-400 hover:text-slate-700 px-1">✕</button>
       </div>
-      ${isAiEnriched ? `<div class="text-[10px] font-bold text-[#0D9488] bg-white/80 px-2 py-1 border border-teal-200">✓ ${l === 'ka' ? 'განახლებული მარშრუტები და ავიაკომპანიები' : 'Live route & airline combinations'}</div>` : ''}
-      <div class="space-y-2 max-h-[420px] overflow-y-auto pr-0.5">
-        ${flights.map(f => {
-          const official = resolveAirlineOfficial(f.airline, f.officialUrl);
-          return `
-            <a href="${official.url}" target="_blank" rel="noopener noreferrer" class="block bg-white border border-slate-200 hover:border-[#1CA3C8] p-2.5 transition group shadow-2xs">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-slate-800 group-hover:text-[#1CA3C8] transition">${f.airline}</span>
-                <span class="px-2 py-0.5 bg-teal-50 text-[#0D9488] border border-teal-200 text-[11px] font-extrabold shrink-0">${f.price}</span>
-              </div>
-              <div class="text-[11px] font-bold text-slate-700 mt-0.5">${f.route}</div>
-              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 mt-1">
-                <span>${f.type} • ${f.duration}</span>
-                <span class="font-bold text-slate-600">${f.days || ''}</span>
-              </div>
-              <div class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[10px] font-extrabold text-[#1CA3C8]">
-                <span>${l === 'ka' ? 'ავიაკომპანიის საიტზე გადასვლა' : 'Go to official airline site'}</span>
-                <span>${official.name} ↗</span>
-              </div>
-            </a>
-          `;
-        }).join('')}
-      </div>
+      ${statusNote ? `<div class="text-[11px] font-semibold leading-snug px-2.5 py-2 border ${isWarning ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-white/90 text-slate-700 border-teal-200'}">${statusNote}</div>` : ''}
+      ${flights.length ? `
+        <div class="space-y-2 max-h-[420px] overflow-y-auto pr-0.5">
+          ${flights.map(f => {
+            const official = resolveAirlineOfficial(f.airline, f.officialUrl);
+            return `
+              <a href="${official.url}" target="_blank" rel="noopener noreferrer" class="block bg-white border border-slate-200 hover:border-[#1CA3C8] p-2.5 transition group shadow-2xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-slate-800 group-hover:text-[#1CA3C8] transition">${f.airline}</span>
+                  <span class="px-2 py-0.5 bg-teal-50 text-[#0D9488] border border-teal-200 text-[11px] font-extrabold shrink-0">${f.price}</span>
+                </div>
+                <div class="text-[11px] font-bold text-slate-700 mt-0.5">${f.route}</div>
+                <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 mt-1">
+                  <span>${f.type} • ${f.duration}</span>
+                  <span class="font-bold text-slate-600">${f.days || ''}</span>
+                </div>
+                <div class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[10px] font-extrabold text-[#1CA3C8]">
+                  <span>${l === 'ka' ? 'ავიაკომპანიის საიტზე გადასვლა' : 'Go to official airline site'}</span>
+                  <span>${official.name} ↗</span>
+                </div>
+              </a>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
     </div>
   `;
 }
@@ -3385,30 +3829,112 @@ async function searchFlightsInApp(customOrigin, customDest) {
   const resultsBox = document.getElementById('inapp-flight-results');
   if (!resultsBox) return;
 
-  const baseFlights = getFallbackInAppFlights(origin, rawDest, l);
   const headerLabel = l === 'ka'
     ? `რეისები (${origin} → ${rawDest || 'პოპულარული მიმართულებები'})`
     : `Flights (${origin} → ${rawDest || 'Popular Destinations'})`;
 
-  // Render instant 8–9 airlines immediately so there is zero waiting
-  renderFlightCardsList(resultsBox, baseFlights, headerLabel, l, false);
+  // 1. Check domestic Georgian destinations FIRST so international low-cost carriers are NEVER hallucinated!
+  const domestic = getDomesticGeorgiaFlights(origin, rawDest, l);
+  if (domestic) {
+    renderFlightCardsList(
+      resultsBox,
+      domestic.flights,
+      headerLabel,
+      l,
+      l === 'ka' ? domestic.noteKa : domestic.noteEn,
+      domestic.flights.length === 0
+    );
+    return;
+  }
 
-  // If a specific destination is entered, enrich with 8–10 real destination-specific airlines via AI in background
-  if (rawDest) {
-    try {
-      const prompt = l === 'ka'
-        ? `მომეცი 8-დან 10-მდე რეალური ავიაკომპანიის ვარიანტი მარშრუტზე ${origin} (საქართველო) → ${rawDest} (პირდაპირი და 1 გადაჯდომით: Wizz Air, Pegasus, AJet, Turkish Airlines, Georgian Airways, FlyArystan, Air Astana, Uzbekistan Airways, Centrum Air, AZAL, Air Arabia, flydubai, Qatar Airways, LOT, Lufthansa, airBaltic, Aegean, Ryanair, easyJet). დააბრუნე მხოლოდ JSON: {"flights":[{"airline":"Airline Name","route":"${origin} → HUB → ${rawDest}","type":"პირდაპირი / 1 გადაჯდომა","duration":"5სთ 20წთ","price":"$95 – $165","days":"ყოველდღე / დღეები"}]}`
-        : `List 8 to 10 real airline options for flying from ${origin} (Georgia) to ${rawDest} (both direct and 1-stop connections via real hubs using Wizz Air, Pegasus, AJet, Turkish Airlines, Georgian Airways, FlyArystan, Air Astana, Uzbekistan Airways, Centrum Air, AZAL, Air Arabia, flydubai, Qatar Airways, LOT, Lufthansa, airBaltic, Aegean, Ryanair, easyJet). Return ONLY JSON: {"flights":[{"airline":"Airline Name","route":"${origin} → HUB → ${rawDest}","type":"Direct / 1 Stop (Hub)","duration":"5h 20m","price":"$95 – $165","days":"Daily / Days"}]}`;
-      const data = await callGeminiProxy(prompt, 0.35);
-      let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.flights) && parsed.flights.length >= 5) {
-        renderFlightCardsList(resultsBox, parsed.flights.slice(0, 10), headerLabel, l, true);
-      }
-    } catch (e) {
-      // Keep the 8–9 instant fallback airlines smoothly
+  // 2. Empty destination browse mode -> show curated popular hubs from selected Georgian airport
+  if (!rawDest) {
+    const browsePreset = getFallbackInAppFlights(origin, '', l) || [];
+    renderFlightCardsList(resultsBox, browsePreset, headerLabel, l, '', false);
+    return;
+  }
+
+  // 3. Guard against absurd / gibberish / non-place inputs before calling AI
+  const hasLetters = /[a-zA-ZႠ-ჿ]{2,}/.test(rawDest);
+  const looksLikeGibberish = !hasLetters || rawDest.length > 80 || /(.){3,}/i.test(rawDest);
+  if (looksLikeGibberish) {
+    renderFlightCardsList(
+      resultsBox,
+      [],
+      headerLabel,
+      l,
+      l === 'ka'
+        ? `მიმართულებაზე „${rawDest}“ რეისი არ მოიძებნა. გთხოვთ ჩაწეროთ რეალური ქალაქი ან აეროპორტი.`
+        : `No flights found for "${rawDest}". Please enter a valid city or airport name.`,
+      true
+    );
+    return;
+  }
+
+  // 4. Show honest verification status (NEVER render synthetic/assumed flight cards before verification)
+  renderFlightCardsList(
+    resultsBox,
+    [],
+    headerLabel,
+    l,
+    l === 'ka' ? '⏳ მოწმდება რეალური ავიარეისები...' : '⏳ Verifying real commercial flights...',
+    false
+  );
+
+  // 5. Query AI with STRICT zero-hallucination policy: if no real flight exists from origin, return empty list!
+  try {
+    const airportNames = {
+      TBS: 'Tbilisi International Airport (TBS), Georgia',
+      KUT: 'Kutaisi International Airport (KUT), Georgia',
+      BUS: 'Batumi International Airport (BUS), Georgia',
+      NKT: 'Natakhtari Airfield (NKT), Georgia (domestic Vanilla Sky flights only)'
+    };
+    const originFull = airportNames[origin] || origin;
+
+    const prompt = l === 'ka'
+      ? `მკაცრი ფაქტობრივი შემოწმება: მომხმარებელი ეძებს რეალურ კომერციულ ავიარეისებს კონკრეტულად აეროპორტიდან ${originFull} მიმართულებით "${rawDest}".
+აბსოლუტური აკრძალვა (არავითარ შემთხვევაში არ მოიგონო და არ შექმნა აბსურდული რეისები!):
+1. თუ "${rawDest}" არ არის რეალური გეოგრაფიული ადგილი, არის გამოგონილი/უაზრო სიტყვა, ან არ აქვს მოქმედი სამგზავრო აეროპორტი (მაგ. მთის მწვერვალი, პატარა სოფელი, ეროვნული პარკი, კუნძული აეროპორტის გარეშე, საქართველოს ქალაქი რეისის გარეშე), დააბრუნე: {"has_flights": false, "note": "ამ მიმართულებით პირდაპირი ან კომერციული ავიარეისი არ არსებობს.", "flights": []}.
+2. თუ არჩეული გამგზავრების აეროპორტიდან (${origin}) რეალურად არ სრულდება კომერციული რეისი "${rawDest}"-ის მიმართულებით (მაგ. NKT-დან მხოლოდ მესტია და ამბროლაური სრულდება; KUT-დან ან BUS-დან ბევრ შორეულ ქვეყანაში არ არის რეალური ბილეთი/კავშირი), არ ჩასვა სხვა აეროპორტის რეისები და არ მოიგონო არარსებული გადაჯდომები! დააბრუნე {"has_flights": false, "note": "აეროპორტიდან ${origin} მიმართულებით „${rawDest}“ რეისი არ მოიძებნა.", "flights": []}.
+3. მხოლოდ იმ შემთხვევაში, თუ 100%-ით დარწმუნებული ხარ, რომ ${origin}-დან რეალურად დაფრინავენ კომერციული ავიაკომპანიები "${rawDest}"-ის მოქმედ აეროპორტში (პირდაპირი ან სტანდარტული 1 გადაჯდომით), ჩამოთვალე მხოლოდ რეალური ავიაკომპანიები (მაქსიმუმ 8).
+დააბრუნე მხოლოდ JSON: {"has_flights": true/false, "note": "მოკლე განმარტება თუ რეისი არ არის", "flights":[{"airline":"Real Airline","route":"${origin} → IATA","type":"პირდაპირი / 1 გადაჯდომა (HUB)","duration":"4სთ 10წთ","price":"$110 – $180","days":"ყოველდღე / დღეები"}]}`
+      : `STRICT FACTUAL VERIFICATION: User is searching real commercial flights specifically departing from ${originFull} to "${rawDest}".
+ZERO-HALLUCINATION RULE (NEVER invent or fabricate flights!):
+1. If "${rawDest}" is gibberish, fictional, not a real city/airport, or lacks an active commercial passenger airport (e.g., mountain peak, village, national park, domestic Georgian town without flights), return: {"has_flights": false, "note": "No commercial flights operate to this destination.", "flights": []}.
+2. If no genuine commercial route exists departing specifically from ${origin} to "${rawDest}" (for instance, NKT only serves Mestia & Ambrolauri; KUT/BUS do not serve routes that only depart TBS), NEVER substitute another departure airport and NEVER invent fake connections! Return {"has_flights": false, "note": "No flights found from ${origin} to ${rawDest}.", "flights": []}.
+3. ONLY if you are 100% certain real commercial airlines operate from ${origin} to an active commercial airport in "${rawDest}" (direct or standard 1-stop), list ONLY those real airlines (max 8).
+Return ONLY valid JSON: {"has_flights": true/false, "note": "Brief reason if false", "flights":[{"airline":"Real Airline","route":"${origin} → IATA","type":"Direct / 1 Stop (HUB)","duration":"4h 10m","price":"$110 – $180","days":"Daily / Days"}]}`;
+
+    const data = await callGeminiProxy(prompt, 0.05);
+    let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+    const parsed = JSON.parse(raw);
+
+    // Filter out any malformed/suspicious entries just in case
+    const cleanFlights = Array.isArray(parsed.flights)
+      ? parsed.flights.filter(f => f && typeof f.airline === 'string' && f.airline.trim().length >= 2 && typeof f.route === 'string' && f.route.includes('→'))
+      : [];
+
+    if (parsed.has_flights === false || cleanFlights.length === 0) {
+      const msg = parsed.note || (l === 'ka'
+        ? `აეროპორტიდან ${origin} მიმართულებით „${rawDest}“ რეისი არ მოიძებნა.`
+        : `No flights found from ${origin} to "${rawDest}".`);
+      renderFlightCardsList(resultsBox, [], headerLabel, l, msg, true);
+      return;
     }
+
+    renderFlightCardsList(resultsBox, cleanFlights.slice(0, 8), headerLabel, l, parsed.note || '', false);
+  } catch (e) {
+    renderFlightCardsList(
+      resultsBox,
+      [],
+      headerLabel,
+      l,
+      l === 'ka'
+        ? `აეროპორტიდან ${origin} მიმართულებით „${rawDest}“ რეისი არ მოიძებნა.`
+        : `No flights found from ${origin} to "${rawDest}".`,
+      true
+    );
   }
 }
 
@@ -3441,8 +3967,8 @@ async function fetchAiFlightDeals() {
   }
 
   const prompt = l === 'ka'
-    ? `მომეცი 3 კონკრეტული, პრაქტიკული რჩევა იაფი ავიაბილეთებისა და ავიაკომპანიების აქციების შესახებ აეროპორტიდან ${origin} (${customDest ? 'მიმართულება: ' + customDest : 'ევროპა / აზია'}). მიუთითე კონკრეტული ავიაკომპანიები (Wizz Air, Pegasus, AJet, FlyArystan, Air Arabia), საუკეთესო თვეები და ბილეთის ყიდვის ოპტიმალური დრო. დააბრუნე მხოლოდ JSON: {"tips": ["რჩევა 1", "რჩევა 2", "რჩევა 3"]}`
-    : `Give 3 concrete, actionable low-fare flight & airline promo tips departing from ${origin} (${customDest ? 'destination: ' + customDest : 'Europe / Asia'}). Mention specific airlines (Wizz Air, Pegasus, AJet, FlyArystan, Air Arabia), cheapest months, and booking window hacks. Return ONLY JSON: {"tips": ["Tip 1", "Tip 2", "Tip 3"]}`;
+    ? `მომეცი 3 კონკრეტული, ფაქტობრივად ზუსტი რჩევა ავიაბილეთების შესახებ აეროპორტიდან ${origin} (${customDest ? 'მიმართულება: ' + customDest : 'ევროპა / აზია'}). მკაცრი წესი: არ მოიგონო არარსებული რეისები! თუ მიმართულება საქართველოს შიდა რეისია (მაგ. მესტია, ამბროლაური), ახსენე მხოლოდ Vanilla Sky Georgia (vanillasky.ge) და ამინდის/ბილეთების წინასწარი დაჯავშნის წესი; ხოლო საერთაშორისო რეისებზე მიუთითე მხოლოდ ის ავიაკომპანიები, რომლებიც რეალურად დაფრინავენ ამ მარშრუტზე. დააბრუნე მხოლოდ JSON: {"tips": ["რჩევა 1", "რჩევა 2", "რჩევა 3"]}`
+    : `Give 3 concrete, factually accurate flight tips departing from ${origin} (${customDest ? 'destination: ' + customDest : 'Europe / Asia'}). Strict rule: NEVER invent non-existent routes! If the destination is domestic within Georgia (e.g., Mestia, Ambrolauri), mention only Vanilla Sky Georgia (vanillasky.ge) and advance booking/weather tips; for international destinations, mention only airlines that genuinely operate that route. Return ONLY JSON: {"tips": ["Tip 1", "Tip 2", "Tip 3"]}`;
 
   try {
     const data = await callGeminiProxy(prompt, 0.5);
@@ -3734,24 +4260,51 @@ window.updateCounters = function() {
   document.getElementById('sb-saved-count').textContent = favCount;
 };
 
-// ==================== PROFILE, BANNER & BACKUP ====================
+// ==================== PROFILE, CITIZENSHIP, BANNER & BACKUP ====================
+window.getSelectedCitizenshipCountry = function() {
+  const cid = window.state?.profile?.citizenship || '268';
+  return COUNTRIES_195.find(c => c.id === cid) || COUNTRIES_195.find(c => c.id === '268') || { id: '268', ka: 'საქართველო', en: 'Georgia' };
+};
+
+window.populateCitizenshipSelects = function() {
+  const l = (window.state && window.state.lang) || 'ka';
+  const sorted = [...COUNTRIES_195].sort((a, b) => {
+    if (a.id === '268') return -1;
+    if (b.id === '268') return 1;
+    return (a[l] || a.en).localeCompare(b[l] || b.en, l === 'ka' ? 'ka' : 'en');
+  });
+  const optionsHtml = sorted.map(c => `<option value="${c.id}">${l === 'ka' ? `${c.ka} (${c.en})` : c.en}</option>`).join('');
+  ['profile-citizenship', 'modal-profile-citizenship'].forEach(elId => {
+    const sel = document.getElementById(elId);
+    if (!sel) return;
+    sel.innerHTML = optionsHtml;
+    sel.value = window.state?.profile?.citizenship || '268';
+  });
+};
+
 window.loadProfileUI = function() {
+  populateCitizenshipSelects();
   const nameEl = document.getElementById('profile-name');
   const mottoEl = document.getElementById('profile-motto');
+  const citEl = document.getElementById('profile-citizenship');
   const avatarEl = document.getElementById('profile-avatar');
   const modalNameEl = document.getElementById('modal-profile-name');
   const modalMottoEl = document.getElementById('modal-profile-motto');
+  const modalCitEl = document.getElementById('modal-profile-citizenship');
   const modalAvatarEl = document.getElementById('modal-profile-avatar');
   const mast = document.getElementById('masthead-banner');
 
   const curName = window.state.profile.name || '';
   const curMotto = window.state.profile.motto || '';
+  const curCit = window.state.profile.citizenship || '268';
   const curAvatar = window.state.profile.avatar || DEFAULT_AVATAR_SVG;
 
   if (nameEl) nameEl.value = curName;
   if (mottoEl) mottoEl.value = curMotto;
+  if (citEl) citEl.value = curCit;
   if (modalNameEl) modalNameEl.value = curName;
   if (modalMottoEl) modalMottoEl.value = curMotto;
+  if (modalCitEl) modalCitEl.value = curCit;
 
   if (avatarEl) avatarEl.src = curAvatar;
   if (modalAvatarEl) modalAvatarEl.src = curAvatar;
@@ -3768,30 +4321,49 @@ window.loadProfileUI = function() {
 async function saveProfile() {
   const nVal = document.getElementById('profile-name').value.trim();
   const mVal = document.getElementById('profile-motto').value.trim();
+  const cEl = document.getElementById('profile-citizenship');
+  const cVal = cEl ? cEl.value : (window.state.profile.citizenship || '268');
+  const prevCit = window.state.profile.citizenship || '268';
+
   window.state.profile.name = nVal;
   window.state.profile.motto = mVal;
+  window.state.profile.citizenship = cVal;
   const mName = document.getElementById('modal-profile-name');
   const mMotto = document.getElementById('modal-profile-motto');
+  const mCit = document.getElementById('modal-profile-citizenship');
   if (mName) mName.value = nVal;
   if (mMotto) mMotto.value = mVal;
+  if (mCit) mCit.value = cVal;
   persistLocalState();
   updateAuthUI();
+  if (prevCit !== cVal && window.state.currentPlan && !document.getElementById('result-container').classList.contains('hidden')) {
+    refreshVisaPolicyForCurrentPlan();
+  }
   if (window.fbRuntime?.user) await window.fbRuntime.pushUserCore();
 }
 
 async function saveProfileFromModal() {
   const mName = document.getElementById('modal-profile-name');
   const mMotto = document.getElementById('modal-profile-motto');
+  const mCit = document.getElementById('modal-profile-citizenship');
   const sName = document.getElementById('profile-name');
   const sMotto = document.getElementById('profile-motto');
+  const sCit = document.getElementById('profile-citizenship');
+  const prevCit = window.state.profile.citizenship || '268';
 
   const newName = mName ? mName.value.trim() : (sName ? sName.value.trim() : '');
   const newMotto = mMotto ? mMotto.value.trim() : (sMotto ? sMotto.value.trim() : '');
+  const newCit = mCit ? mCit.value : (sCit ? sCit.value : '268');
 
   window.state.profile.name = newName;
   window.state.profile.motto = newMotto;
+  window.state.profile.citizenship = newCit;
   if (sName) sName.value = newName;
   if (sMotto) sMotto.value = newMotto;
+  if (sCit) sCit.value = newCit;
+  if (prevCit !== newCit && window.state.currentPlan && !document.getElementById('result-container').classList.contains('hidden')) {
+    refreshVisaPolicyForCurrentPlan();
+  }
   if (window.fbRuntime?.auth?.currentUser && newName) {
     try { await updateProfile(window.fbRuntime.auth.currentUser, { displayName: newName }); } catch (_) {}
   }
