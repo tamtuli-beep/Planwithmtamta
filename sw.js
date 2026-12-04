@@ -1,4 +1,4 @@
-const CACHE_NAME = 'planwithmtamta-public-v32';
+const CACHE_NAME = 'planwithmtamta-public-v33';
 const ASSETS = [
   '/',
   '/index.html',
