@@ -6,7 +6,7 @@
       if ('caches' in window) {
         const names = await caches.keys();
         for (const name of names) {
-          if (name !== 'planwithmtamta-public-v31') {
+          if (name !== 'planwithmtamta-public-v32') {
             await caches.delete(name);
           }
         }
@@ -147,6 +147,29 @@
     .country-path.visited { fill: #22C55E; }
     .country-path.visited:hover { fill: #16A34A; }
 
+
+    /* Guaranteed 2-Column Side-Panel Layout (Main Body + Right Side Panel) */
+    .editorial-layout-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+    @media (min-width: 768px) {
+      .editorial-layout-grid {
+        grid-template-columns: minmax(0, 1fr) 330px;
+      }
+      .editorial-side-panel {
+        position: sticky;
+        top: 5rem;
+      }
+    }
+    @media (min-width: 1024px) {
+      .editorial-layout-grid {
+        grid-template-columns: minmax(0, 1fr) 360px;
+      }
+    }
+
     @media print {
       .no-print { display: none !important; }
       body { background: #FFFFFF !important; }
@@ -277,10 +300,10 @@
   </div>
 
   <!-- ==================== MAIN 2-COLUMN EDITORIAL CONTAINER ==================== -->
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+  <div id="editorial-layout" class="editorial-layout-grid max-w-6xl mx-auto px-4 sm:px-6 pt-8">
 
     <!-- ==================== LEFT MAIN CONTENT COLUMN (8 COLS) ==================== -->
-    <main class="lg:col-span-8 space-y-8">
+    <main id="main-editorial-body" class="editorial-main-col space-y-8 min-w-0">
 
       <!-- VIEW 1: PLANNER, TOP DESTINATIONS & EDITORIAL ITINERARY -->
       <section id="view-planner" class="space-y-8">
@@ -533,7 +556,7 @@
     </main>
 
     <!-- ==================== RIGHT PERSONAL SIDEBAR (4 COLS — TRAWELL STYLE) ==================== -->
-    <aside id="right-sidebar" class="lg:col-span-4 space-y-6 lg:sticky lg:top-20 no-print">
+    <aside id="right-sidebar" aria-label="Side Panel" class="editorial-side-panel space-y-6 no-print">
 
       <!-- WIDGET 1: ABOUT ME / მოგზაურის პროფილი -->
       <div id="widget-about-me" class="trawell-card p-6 text-center space-y-4">
@@ -1397,7 +1420,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=31').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=32').catch(() => {});
   });
 }
 
