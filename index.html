@@ -6,7 +6,7 @@
       if ('caches' in window) {
         const names = await caches.keys();
         for (const name of names) {
-          if (name !== 'planwithmtamta-public-v33') {
+          if (name !== 'planwithmtamta-public-v34') {
             await caches.delete(name);
           }
         }
@@ -694,7 +694,8 @@
         </div>
       </div>
     </div>
-  </footer>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v30 • Side-Panel &amp; Stock Photos</div>
+</footer>
 
   <!-- ==================== AUTHENTICATION & ACCOUNT MODAL ==================== -->
   <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
@@ -1420,7 +1421,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=33').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=34').catch(() => {});
   });
 }
 
@@ -3551,8 +3552,8 @@ const TOP_DESTINATIONS_CARDS = [
     titleEn: "Mount Kilimanjaro (Lemosho)",
     destKa: "კილიმანჯარო, ტანზანია",
     destEn: "Kilimanjaro, Tanzania",
-    img: "https://images.unsplash.com/photo-1650668302197-7f556c34cb91?auto=format&fit=crop&w=900&q=80",
-    backupImg: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=900&q=80",
+    img: "https://images.unsplash.com/photo-1609198092458-38a293c7ac4b?auto=format&fit=crop&w=900&q=80",
+    backupImg: "https://images.unsplash.com/photo-1650668302197-7f556c34cb91?auto=format&fit=crop&w=900&q=80",
     fallbackGrad: "linear-gradient(135deg, #0F172A 0%, #1CA3C8 100%)"
   },
   {
@@ -3562,8 +3563,8 @@ const TOP_DESTINATIONS_CARDS = [
     titleEn: "Dolomites & Alpine Passes",
     destKa: "დოლომიტები, იტალია",
     destEn: "Dolomites, Italy",
-    img: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=900&q=80",
-    backupImg: "https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=900&q=80",
+    img: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80",
+    backupImg: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=900&q=80",
     fallbackGrad: "linear-gradient(135deg, #1E293B 0%, #0D9488 100%)"
   },
   {
@@ -3573,7 +3574,7 @@ const TOP_DESTINATIONS_CARDS = [
     titleEn: "Samarkand & Mangystau Canyons",
     destKa: "უზბეკეთი და ყაზახეთი",
     destEn: "Uzbekistan & Kazakhstan",
-    img: "https://images.unsplash.com/photo-1596484552834-6a58f850e0a1?auto=format&fit=crop&w=900&q=80",
+    img: "https://images.unsplash.com/photo-1547234935-80c7145ec969?auto=format&fit=crop&w=900&q=80",
     backupImg: "https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=900&q=80",
     fallbackGrad: "linear-gradient(135deg, #7C2D12 0%, #D97706 100%)"
   }
