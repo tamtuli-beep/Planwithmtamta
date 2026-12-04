@@ -6,7 +6,7 @@
       if ('caches' in window) {
         const names = await caches.keys();
         for (const name of names) {
-          if (name !== 'planwithmtamta-public-v37') {
+          if (name !== 'planwithmtamta-public-v39') {
             await caches.delete(name);
           }
         }
@@ -464,6 +464,28 @@
             </div>
           </article>
 
+          <!-- 1. CITIZENSHIP VISA POLICY & ENTRY REQUIREMENTS (FIRST AT TOP OF ITINERARY) -->
+          <div id="visa-policy-card" class="trawell-card border-t-2 border-t-[#0D9488] p-5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold uppercase tracking-widest text-[#0E7490] flex items-center gap-1.5">
+                <span data-i18n="visaPolicyTitle">🛂 სავიზო პოლიტიკა და შესვლის პირობები</span>
+              </div>
+              <span id="visa-policy-badge" class="px-2.5 py-0.5 text-[11px] font-extrabold bg-teal-50 text-[#0D9488] border border-teal-200"></span>
+            </div>
+            <div id="visa-policy-pair" class="text-[11px] font-bold text-slate-500"></div>
+            <p id="visa-policy-summary" class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed"></p>
+            <div id="visa-policy-details" class="text-xs text-slate-600 leading-relaxed"></div>
+          </div>
+
+          <!-- 2. PRACTICAL TRAVEL RECOMMENDATIONS & PACKING TIPS (DIRECTLY AFTER VISA INFO) -->
+          <div id="packing-tips-wrap" class="trawell-card bg-[#F0FAFD] border-l-4 border-l-[#1CA3C8] p-5 space-y-2.5">
+            <div class="text-xs font-extrabold uppercase tracking-widest text-[#1384A3] flex items-center gap-1.5">
+              <span>🧭</span>
+              <span data-i18n="packingTipsTitle">პრაქტიკული რეკომენდაციები და ჩალაგების რჩევები</span>
+            </div>
+            <ul id="packing-tips-list" class="space-y-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed"></ul>
+          </div>
+
           <!-- 4-CARD PRACTICAL TRAVEL BRIEFING -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="trawell-card p-5 border-t-2 border-t-[#F97316] space-y-2">
@@ -515,28 +537,6 @@
               <button type="button" onclick="addCustomGearItem()" class="px-3.5 py-2 bg-[#1CA3C8] hover:bg-[#1384A3] text-white text-xs font-extrabold uppercase tracking-wider transition" data-i18n="btnAddGear">+ დამატება</button>
             </div>
 
-            <!-- Practical Packing & Field Recommendations + Citizenship Visa Policy -->
-            <div id="packing-tips-wrap" class="bg-[#F0FAFD] border-l-4 border-l-[#1CA3C8] p-4 space-y-3.5">
-              <div id="visa-policy-card" class="bg-white border border-[#1CA3C8]/40 p-3.5 space-y-1.5 shadow-2xs">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="text-xs font-extrabold uppercase tracking-widest text-[#0E7490] flex items-center gap-1.5">
-                    <span data-i18n="visaPolicyTitle">🛂 სავიზო პოლიტიკა და შესვლის პირობები</span>
-                  </div>
-                  <span id="visa-policy-badge" class="px-2.5 py-0.5 text-[11px] font-extrabold bg-teal-50 text-[#0D9488] border border-teal-200"></span>
-                </div>
-                <div id="visa-policy-pair" class="text-[11px] font-bold text-slate-500"></div>
-                <p id="visa-policy-summary" class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed"></p>
-                <div id="visa-policy-details" class="text-xs text-slate-600 leading-relaxed"></div>
-              </div>
-
-              <div class="space-y-2">
-                <div class="text-xs font-extrabold uppercase tracking-widest text-[#1384A3] flex items-center gap-1.5">
-                  <span>🧭</span>
-                  <span data-i18n="packingTipsTitle">პრაქტიკული რეკომენდაციები და ჩალაგების რჩევები</span>
-                </div>
-                <ul id="packing-tips-list" class="space-y-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed"></ul>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -718,13 +718,13 @@
         </div>
         <div class="flex flex-wrap items-center justify-center gap-3">
           <!-- Facebook -->
-          <a href="https://www.facebook.com/search/top?q=Mta-Mta%20Traveler" target="_blank" rel="noopener noreferrer" aria-label="Facebook — Mta-Mta Traveler" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#1877F2]/10 hover:bg-[#1877F2] text-[#1877F2] hover:text-white font-extrabold text-xs transition shadow-2xs">
+          <a href="https://www.facebook.com/share/19xe4fyqer/" target="_blank" rel="noopener noreferrer" aria-label="Facebook — Mta-Mta Traveler" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#1877F2]/10 hover:bg-[#1877F2] text-[#1877F2] hover:text-white font-extrabold text-xs transition shadow-2xs">
             <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"/></svg>
             <span>Facebook • Mta-Mta Traveler</span>
           </a>
 
           <!-- Instagram -->
-          <a href="https://www.instagram.com/mta.mta_traveler/" target="_blank" rel="noopener noreferrer" aria-label="Instagram — @mta.mta_traveler" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#F58529]/15 via-[#DD2A7B]/15 to-[#8134AF]/15 hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] text-[#C13584] hover:text-white font-extrabold text-xs transition shadow-2xs">
+          <a href="https://www.instagram.com/mta.mta_traveler?cnvx=cmhqY2l6NjV3Yjln" target="_blank" rel="noopener noreferrer" aria-label="Instagram — @mta.mta_traveler" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#F58529]/15 via-[#DD2A7B]/15 to-[#8134AF]/15 hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] text-[#C13584] hover:text-white font-extrabold text-xs transition shadow-2xs">
             <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
             <span>Instagram • @mta.mta_traveler</span>
           </a>
@@ -734,7 +734,7 @@
         </div>
       </div>
     </div>
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v34 • Verified Real &amp; Domestic Flights Only</div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v36 • Verified Real &amp; Domestic Flights Only</div>
 </footer>
 
   <!-- ==================== AUTHENTICATION & ACCOUNT MODAL ==================== -->
@@ -3100,12 +3100,15 @@ function copyItineraryText() {
   const p = window.state.currentPlan;
   if (!p) return;
   let txt = `${p.title}\n${p.summary}\n\n`;
-  (p.days || []).forEach(d => {
-    txt += `Day ${d.day}: ${d.title}\n- ${d.morning}\n- ${d.afternoon}\n- ${d.evening}\n\n`;
-  });
   if (p.visa_policy && p.visa_policy.summary) {
     txt += `--- VISA POLICY (${p.visa_policy.status_badge || ''}) ---\n${p.visa_policy.summary}\n${p.visa_policy.requirements || ''}\n\n`;
   }
+  if (Array.isArray(p.packing_recommendations) && p.packing_recommendations.length) {
+    txt += `--- RECOMMENDATIONS ---\n` + p.packing_recommendations.map(r => `✓ ${r}`).join('\n') + '\n\n';
+  }
+  (p.days || []).forEach(d => {
+    txt += `Day ${d.day}: ${d.title}\n- ${d.morning}\n- ${d.afternoon}\n- ${d.evening}\n\n`;
+  });
   if (Array.isArray(p.gear) && p.gear.length) {
     txt += `--- GEAR & PACKING LIST ---\n`;
     p.gear.forEach(g => {
@@ -3116,9 +3119,6 @@ function copyItineraryText() {
       }
     });
     txt += '\n';
-  }
-  if (Array.isArray(p.packing_recommendations) && p.packing_recommendations.length) {
-    txt += `--- RECOMMENDATIONS ---\n` + p.packing_recommendations.map(r => `✓ ${r}`).join('\n') + '\n';
   }
   navigator.clipboard.writeText(txt).then(() => {
     showToast(window.state.lang === 'ka' ? 'ტექსტი დაკოპირდა' : 'Copied to clipboard');
