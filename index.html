@@ -6,7 +6,7 @@
       if ('caches' in window) {
         const names = await caches.keys();
         for (const name of names) {
-          if (name !== 'planwithmtamta-public-v35') {
+          if (name !== 'planwithmtamta-public-v36') {
             await caches.delete(name);
           }
         }
@@ -629,6 +629,7 @@
             <select id="deal-origin" class="col-span-2 px-2 py-1.5 bg-white border border-slate-300 text-[11px] font-extrabold text-slate-800 focus:border-[#1CA3C8] focus:outline-none">
               <option value="TBS">TBS • თბილისი</option>
               <option value="KUT">KUT • ქუთაისი</option>
+              <option value="BUS">BUS • ბათუმი</option>
             </select>
             <input id="deal-dest" name="flight_destination_city" type="search" onkeydown="if(event.key==='Enter'){event.preventDefault();searchFlightsInApp();}" autocomplete="new-password" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" class="col-span-3 px-2.5 py-1.5 bg-white border border-slate-300 text-[11px] font-bold text-slate-800 focus:border-[#1CA3C8] focus:outline-none" placeholder="მიმართულება (მაგ: რომი)" />
           </div>
@@ -694,7 +695,7 @@
         </div>
       </div>
     </div>
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v31 • 18 Tripographer Activities &amp; Stock Photos</div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v32 • Auto Location Photos &amp; 8–10 Airlines Search</div>
 </footer>
 
   <!-- ==================== AUTHENTICATION & ACCOUNT MODAL ==================== -->
@@ -1421,7 +1422,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=35').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=36').catch(() => {});
   });
 }
 
@@ -2358,6 +2359,97 @@ async function callGeminiProxy(prompt, temperature = 0.65) {
   );
 }
 
+
+const SCENIC_STOCK_FALLBACKS = [
+  "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1000&q=80",
+  "https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=1000&q=80",
+  "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=80",
+  "https://images.unsplash.com/photo-1547234935-80c7145ec969?auto=format&fit=crop&w=1000&q=80",
+  "https://images.unsplash.com/photo-1609198092458-38a293c7ac4b?auto=format&fit=crop&w=1000&q=80"
+];
+
+async function fetchWikimediaPlacePhoto(query, usedUrls) {
+  if (!query) return '';
+  try {
+    const endpoint = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=1000&format=json&origin=*`;
+    const res = await fetch(endpoint);
+    if (!res.ok) return '';
+    const json = await res.json();
+    const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
+    for (const p of pages) {
+      const src = p?.thumbnail?.source || '';
+      if (!src) continue;
+      const lower = src.toLowerCase();
+      if (lower.endsWith('.svg') || lower.includes('flag_of_') || lower.includes('map') || lower.includes('locator') || lower.includes('coat_of_arms') || lower.includes('logo')) continue;
+      if (!usedUrls.has(src)) {
+        usedUrls.add(src);
+        return src;
+      }
+    }
+  } catch (e) {}
+  return '';
+}
+
+async function autoAttachLocationPhotos(plan) {
+  if (!plan || !Array.isArray(plan.days)) return;
+  const usedUrls = new Set();
+  plan.dayPhotos = plan.dayPhotos || {};
+
+  // 1. Fetch cover photo for destination if empty
+  if (!plan.coverPhoto) {
+    const coverQuery = `${plan.country_en || window.state.destination || ''} landmark landscape`.trim();
+    const foundCover = await fetchWikimediaPlacePhoto(window.state.destination || plan.country_en, usedUrls)
+      || await fetchWikimediaPlacePhoto(coverQuery, usedUrls)
+      || SCENIC_STOCK_FALLBACKS[0];
+    plan.coverPhoto = foundCover;
+    if (window.state.currentPlan === plan) {
+      renderItineraryResult();
+    }
+  }
+
+  // 2. Fetch distinct real location photo for every day in parallel
+  await Promise.all(plan.days.map(async (d, idx) => {
+    if (plan.dayPhotos[idx]) return;
+    const queries = [
+      d.photo_query,
+      d.location_name ? `${d.location_name} ${plan.country_en || ''}`.trim() : '',
+      `${d.title || ''} ${plan.country_en || ''}`.trim(),
+      `${plan.country_en || window.state.destination || ''} travel`
+    ].filter(Boolean);
+
+    let url = '';
+    for (const q of queries) {
+      url = await fetchWikimediaPlacePhoto(q, usedUrls);
+      if (url) break;
+    }
+    if (!url) {
+      url = SCENIC_STOCK_FALLBACKS[(idx + 1) % SCENIC_STOCK_FALLBACKS.length];
+    }
+    plan.dayPhotos[idx] = url;
+  }));
+
+  if (window.state.currentPlan === plan) {
+    renderItineraryResult();
+    autoUpdateSavedFavorite();
+  }
+}
+
+async function refreshDayLocationPhoto(idx) {
+  const p = window.state.currentPlan;
+  if (!p || !p.days?.[idx]) return;
+  const d = p.days[idx];
+  const currentUrl = p.dayPhotos?.[idx] || '';
+  const usedUrls = new Set(Object.values(p.dayPhotos || {}));
+  if (currentUrl) usedUrls.add(currentUrl);
+  const altQuery = `${d.location_name || d.photo_query || d.title} ${p.country_en || ''}`.trim();
+  const newUrl = await fetchWikimediaPlacePhoto(altQuery, usedUrls)
+    || SCENIC_STOCK_FALLBACKS[(idx + Math.floor(Math.random() * 4) + 1) % SCENIC_STOCK_FALLBACKS.length];
+  p.dayPhotos = p.dayPhotos || {};
+  p.dayPhotos[idx] = newUrl;
+  renderItineraryResult();
+  autoUpdateSavedFavorite();
+}
+
 async function generateItinerary() {
   const dest = document.getElementById('input-destination').value.trim();
   if (!dest) { goStep(1); return; }
@@ -2405,6 +2497,8 @@ Return ONLY valid JSON with this exact structure:
     {
       "day": 1,
       "title": "Day title",
+      "location_name": "Main city, mountain, canyon, or landmark of the day",
+      "photo_query": "Specific English Wikipedia/Wikimedia landmark or place search term (e.g. 'Registan Samarkand', 'Shira Camp Kilimanjaro', 'Seceda Dolomites')",
       "elevation_or_distance": "e.g. 2,100m → 2,785m • 6 km",
       "morning": "Detailed morning plan",
       "afternoon": "Detailed afternoon plan",
@@ -2431,6 +2525,7 @@ Return ONLY valid JSON with this exact structure:
     document.getElementById('loading-box').classList.add('hidden');
     document.getElementById('retranslate-banner').classList.add('hidden');
     renderItineraryResult();
+    autoAttachLocationPhotos(parsed);
   } catch (err) {
     document.getElementById('loading-box').classList.add('hidden');
     document.getElementById('wizard-container').classList.remove('hidden');
@@ -2516,9 +2611,14 @@ function renderItineraryResult() {
     return `
       <article class="editorial-card overflow-hidden">
         ${dayPhoto ? `
-          <div class="relative h-52 sm:h-64 w-full bg-stone-100">
-            <img src="${dayPhoto}" class="w-full h-full object-cover" />
-            <button onclick="removeDayPhoto(${idx})" class="absolute top-2.5 right-2.5 px-2.5 py-1 bg-black/65 text-white text-xs font-bold no-print">✕</button>
+          <div class="relative h-52 sm:h-64 w-full bg-slate-100 overflow-hidden group">
+            <img src="${dayPhoto}" alt="${d.location_name || d.title}" onerror="this.onerror=null; this.src='${SCENIC_STOCK_FALLBACKS[0]}';" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-500" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"></div>
+            ${d.location_name ? `<span class="absolute bottom-2.5 left-3 px-2.5 py-1 bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold tracking-wide">📍 ${d.location_name}</span>` : ''}
+            <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5 no-print">
+              <button type="button" onclick="refreshDayLocationPhoto(${idx})" title="${window.state.lang === 'ka' ? 'სხვა ფოტოს ჩატვირთვა' : 'Load another photo'}" class="px-2 py-1 bg-black/65 hover:bg-[#1CA3C8] text-white text-xs font-bold transition">🔄</button>
+              <button type="button" onclick="removeDayPhoto(${idx})" title="${window.state.lang === 'ka' ? 'წაშლა' : 'Remove'}" class="px-2 py-1 bg-black/65 hover:bg-red-600 text-white text-xs font-bold transition">✕</button>
+            </div>
           </div>
         ` : ''}
         <div class="p-6 space-y-4">
@@ -2869,8 +2969,8 @@ const CURATED_FLIGHT_DEALS = [
   {
     routeKa: "თბილისი → სტამბოლი / ევროპა",
     routeEn: "Tbilisi → Istanbul / Europe",
-    airline: "Pegasus / AJet",
-    price: "$79 – $129",
+    airline: "Pegasus / AJet / Turkish",
+    price: "$79 – $139",
     tipKa: "ხშირი 40%-იანი აქციები Light ტარიფზე 4–6 კვირით ადრე.",
     tipEn: "Frequent 40% flash sales on Light fares 4–6 weeks ahead.",
     origin: "TBS",
@@ -2881,8 +2981,8 @@ const CURATED_FLIGHT_DEALS = [
   {
     routeKa: "ქუთაისი → აქტაუ / ალმათი",
     routeEn: "Kutaisi → Aktau / Almaty",
-    airline: "FlyArystan",
-    price: "$65 – $110",
+    airline: "FlyArystan / Air Astana",
+    price: "$65 – $115",
     tipKa: "პირდაპირი რეისი კასპიის ზღვასა და მანგისტაუს კანიონებთან.",
     tipEn: "Direct low-cost hop to Caspian coast & Mangystau canyons.",
     origin: "KUT",
@@ -2891,16 +2991,40 @@ const CURATED_FLIGHT_DEALS = [
     planDestEn: "Aktau & Mangystau, Kazakhstan"
   },
   {
+    routeKa: "თბილისი → ტაშკენტი / სამარყანდი",
+    routeEn: "Tbilisi → Tashkent / Samarkand",
+    airline: "Uzbekistan Airways / Centrum Air",
+    price: "$115 – $179",
+    tipKa: "პირდაპირი რეისები უზბეკეთში + შიდა ჩქაროსნული Afrosiyob მატარებელი.",
+    tipEn: "Direct flights to Uzbekistan + high-speed Afrosiyob rail to Samarkand.",
+    origin: "TBS",
+    destQuery: "Tashkent",
+    planDestKa: "უზბეკეთი და ყაზახეთი",
+    planDestEn: "Uzbekistan & Kazakhstan"
+  },
+  {
     routeKa: "ქუთაისი → ათენი / ლარნაკა",
     routeEn: "Kutaisi → Athens / Larnaca",
-    airline: "Wizz Air",
-    price: "€35 – €69",
+    airline: "Wizz Air / Aegean",
+    price: "€35 – €75",
     tipKa: "იდეალური გაზაფხული-შემოდგომის ბიუჯეტური გაფრენა.",
     tipEn: "Best shoulder-season Mediterranean deals from Kutaisi.",
     origin: "KUT",
     destQuery: "Athens",
     planDestKa: "ათენი და ჰალკიდიკი, საბერძნეთი",
     planDestEn: "Athens & Halkidiki, Greece"
+  },
+  {
+    routeKa: "თბილისი → დუბაი / შარჯა / დოჰა",
+    routeEn: "Tbilisi → Dubai / Sharjah / Doha",
+    airline: "Air Arabia / flydubai / Qatar",
+    price: "$110 – $195",
+    tipKa: "საუკეთესო ჰაბი აზიისა და აფრიკის (ზანზიბარი/კილიმანჯარო) რეისებისთვის.",
+    tipEn: "Top connecting hubs for Asia & East Africa (Zanzibar / Kilimanjaro).",
+    origin: "TBS",
+    destQuery: "Dubai",
+    planDestKa: "ზანზიბარი, ტანზანია",
+    planDestEn: "Zanzibar, Tanzania"
   }
 ];
 
@@ -2911,20 +3035,41 @@ const AIRLINE_OFFICIAL_SITES = {
   "turkish airlines": { name: "Turkish Airlines", url: "https://www.turkishairlines.com/", badge: "TK" },
   "georgian airways": { name: "Georgian Airways", url: "https://www.georgian-airways.com/", badge: "A9" },
   "flyarystan": { name: "FlyArystan", url: "https://flyarystan.com/", badge: "FS" },
+  "air astana": { name: "Air Astana", url: "https://airastana.com/", badge: "KC" },
+  "uzbekistan airways": { name: "Uzbekistan Airways", url: "https://www.uzairways.com/", badge: "HY" },
+  "centrum air": { name: "Centrum Air", url: "https://www.centrum-air.com/", badge: "C6" },
+  "qanot sharq": { name: "Qanot Sharq", url: "https://www.qanotsharq.com/", badge: "HH" },
+  "azal": { name: "Azerbaijan Airlines (AZAL)", url: "https://www.azal.az/", badge: "J2" },
+  "azerbaijan airlines": { name: "Azerbaijan Airlines (AZAL)", url: "https://www.azal.az/", badge: "J2" },
   "air arabia": { name: "Air Arabia", url: "https://www.airarabia.com/", badge: "G9" },
   "flydubai": { name: "flydubai", url: "https://www.flydubai.com/", badge: "FZ" },
   "qatar airways": { name: "Qatar Airways", url: "https://www.qatarairways.com/", badge: "QR" },
+  "emirates": { name: "Emirates", url: "https://www.emirates.com/", badge: "EK" },
+  "etihad": { name: "Etihad Airways", url: "https://www.etihad.com/", badge: "EY" },
+  "gulf air": { name: "Gulf Air", url: "https://www.gulfair.com/", badge: "GF" },
+  "jazeera": { name: "Jazeera Airways", url: "https://www.jazeeraairways.com/", badge: "J9" },
+  "flynas": { name: "flynas", url: "https://www.flynas.com/", badge: "XY" },
   "lufthansa": { name: "Lufthansa", url: "https://www.lufthansa.com/", badge: "LH" },
+  "austrian": { name: "Austrian Airlines", url: "https://www.austrian.com/", badge: "OS" },
   "lot": { name: "LOT Polish Airlines", url: "https://www.lot.com/", badge: "LO" },
   "air baltic": { name: "airBaltic", url: "https://www.airbaltic.com/", badge: "BT" },
+  "airbaltic": { name: "airBaltic", url: "https://www.airbaltic.com/", badge: "BT" },
   "aegean": { name: "Aegean Airlines", url: "https://en.aegeanair.com/", badge: "A3" },
   "sky express": { name: "SKY express", url: "https://www.skyexpress.gr/", badge: "GQ" },
+  "transavia": { name: "Transavia", url: "https://www.transavia.com/", badge: "HV" },
+  "eurowings": { name: "Eurowings", url: "https://www.eurowings.com/", badge: "EW" },
   "easyjet": { name: "easyJet", url: "https://www.easyjet.com/", badge: "U2" },
-  "ryanair": { name: "Ryanair", url: "https://www.ryanair.com/", badge: "FR" }
+  "ryanair": { name: "Ryanair", url: "https://www.ryanair.com/", badge: "FR" },
+  "el al": { name: "EL AL", url: "https://www.elal.com/", badge: "LY" },
+  "arkia": { name: "Arkia", url: "https://www.arkia.co.il/", badge: "IZ" },
+  "israir": { name: "Israir", url: "https://www.israirairlines.com/", badge: "6H" },
+  "china southern": { name: "China Southern", url: "https://www.csair.com/", badge: "CZ" },
+  "indigo": { name: "IndiGo", url: "https://www.goindigo.in/", badge: "6E" },
+  "scoot": { name: "Scoot", url: "https://www.flyscoot.com/", badge: "TR" }
 };
 
 function resolveAirlineOfficial(airlineName, explicitUrl) {
-  if (explicitUrl && explicitUrl.startsWith('http') && !explicitUrl.includes('google.com')) {
+  if (explicitUrl && explicitUrl.startsWith('http') && !explicitUrl.includes('google.com') && !explicitUrl.includes('skyscanner')) {
     return { name: airlineName, url: explicitUrl };
   }
   const key = (airlineName || '').toLowerCase();
@@ -2938,43 +3083,182 @@ function resolveAirlineOfficial(airlineName, explicitUrl) {
 
 function getFallbackInAppFlights(origin, dest, lang) {
   const isKut = origin === 'KUT';
-  const dLabel = dest || (lang === 'ka' ? 'ევროპა / პოპულარული' : 'Europe / Popular');
-  if (isKut) {
+  const isBus = origin === 'BUS';
+  const dLabel = dest || (lang === 'ka' ? 'ევროპა / აზია' : 'Europe / Asia');
+  const q = (dest || '').toLowerCase();
+
+  const isCentralAsia = /uzbek|tashkent|samarkand|bukhara|kazakh|almaty|aktau|astana|mangystau|უზბეკ|ტაშკენტ|სამარყანდ|ყაზახ|ალმათ|აქტაუ|მანგისტაუ/.test(q);
+  const isAfricaOrGulf = /tanzania|kilimanjaro|zanzibar|kenya|nairobi|dubai|doha|qatar|abu dhabi|oman|ტანზან|კილიმანჯარ|ზანზიბარ|კენი|დუბაი|დოჰა/.test(q);
+
+  if (isCentralAsia) {
     return [
       {
-        airline: "Wizz Air",
-        route: `KUT → ${dLabel}`,
-        type: lang === 'ka' ? "პირდაპირი / დაბალბიუჯეტური" : "Direct / Low-cost",
-        duration: "3სთ 45წთ – 4სთ 30წთ",
-        price: "€39 – €89",
-        days: lang === 'ka' ? "სამშაბათი, ხუთშაბათი, შაბათი" : "Tue, Thu, Sat",
-        officialUrl: "https://wizzair.com/"
-      },
-      {
         airline: "FlyArystan",
-        route: `KUT → ${dLabel}`,
-        type: lang === 'ka' ? "პირდაპირი / რეგიონული" : "Direct / Regional",
-        duration: "2სთ 10წთ – 4სთ 15წთ",
+        route: `KUT → ALA / SCO → ${dLabel}`,
+        type: lang === 'ka' ? "პირდაპირი / დაბალბიუჯეტური" : "Direct / Low-cost",
+        duration: "2სთ 15წთ – 4სთ 10წთ",
         price: "$65 – $115",
         days: lang === 'ka' ? "ოთხშაბათი, კვირა" : "Wed, Sun",
         officialUrl: "https://flyarystan.com/"
       },
       {
+        airline: "Air Astana",
+        route: `${origin} → ALA → ${dLabel}`,
+        type: lang === 'ka' ? "პირდაპირი / ბარგით" : "Direct / Full-service",
+        duration: "3სთ 50წთ+",
+        price: "$135 – $210",
+        days: lang === 'ka' ? "ორშ, ოთხ, პარ, შაბ" : "Mon, Wed, Fri, Sat",
+        officialUrl: "https://airastana.com/"
+      },
+      {
+        airline: "Uzbekistan Airways",
+        route: `TBS → TAS → ${dLabel}`,
+        type: lang === 'ka' ? "პირდაპირი (ტაშკენტი)" : "Direct to Tashkent",
+        duration: "3სთ 35წთ",
+        price: "$125 – $195",
+        days: lang === 'ka' ? "სამშაბათი, პარასკევი, კვირა" : "Tue, Fri, Sun",
+        officialUrl: "https://www.uzairways.com/"
+      },
+      {
+        airline: "Centrum Air",
+        route: `TBS / BUS → TAS → ${dLabel}`,
+        type: lang === 'ka' ? "დაბალბიუჯეტური პირდაპირი" : "Low-cost Direct",
+        duration: "3სთ 30წთ",
+        price: "$95 – $155",
+        days: lang === 'ka' ? "ორშაბათი, ხუთშაბათი" : "Mon, Thu",
+        officialUrl: "https://www.centrum-air.com/"
+      },
+      {
+        airline: "Qanot Sharq",
+        route: `TBS → TAS / SKD → ${dLabel}`,
+        type: lang === 'ka' ? "პირდაპირი / ჩარტერული" : "Direct / Regional",
+        duration: "3სთ 40წთ",
+        price: "$110 – $170",
+        days: lang === 'ka' ? "ოთხშაბათი, შაბათი" : "Wed, Sat",
+        officialUrl: "https://www.qanotsharq.com/"
+      },
+      {
+        airline: "Azerbaijan Airlines (AZAL)",
+        route: `TBS → GYD → ${dLabel}`,
+        type: lang === 'ka' ? "1 მოკლე გადაჯდომა (ბაქო)" : "1 Short Stop (Baku GYD)",
+        duration: "4სთ 55წთ+",
+        price: "$119 – $185",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.azal.az/"
+      },
+      {
         airline: "Pegasus Airlines",
-        route: `KUT → SAW → ${dLabel}`,
-        type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი)" : "1 Stop (Istanbul SAW)",
-        duration: "5სთ 30წთ+",
-        price: "$89 – $149",
+        route: `${origin} → SAW → ${dLabel}`,
+        type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი SAW)" : "1 Stop (Istanbul SAW)",
+        duration: "7სთ 20წთ+",
+        price: "$129 – $199",
         days: lang === 'ka' ? "ყოველდღე" : "Daily",
         officialUrl: "https://www.flypgs.com/"
+      },
+      {
+        airline: "Turkish Airlines",
+        route: `${origin} → IST → ${dLabel}`,
+        type: lang === 'ka' ? "ბარგით და კვებით" : "Full-service + Baggage",
+        duration: "7სთ 10წთ+",
+        price: "$195 – $290",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.turkishairlines.com/"
       }
     ];
   }
-  return [
+
+  if (isAfricaOrGulf) {
+    return [
+      {
+        airline: "Air Arabia",
+        route: `${origin} → SHJ → ${dLabel}`,
+        type: lang === 'ka' ? "დაბალბიუჯეტური (შარჯა)" : "Low-cost via Sharjah",
+        duration: "3სთ 25წთ – 9სთ 40წთ",
+        price: "$115 – $360",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.airarabia.com/"
+      },
+      {
+        airline: "flydubai",
+        route: `${origin} → DXB → ${dLabel}`,
+        type: lang === 'ka' ? "პირდაპირი / 1 გადაჯდომა (დუბაი)" : "Direct / 1 Stop (Dubai DXB)",
+        duration: "3სთ 30წთ – 9სთ 30წთ",
+        price: "$145 – $420",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.flydubai.com/"
+      },
+      {
+        airline: "Qatar Airways",
+        route: `TBS → DOH → ${dLabel}`,
+        type: lang === 'ka' ? "პრემიუმ სერვისი (დოჰა)" : "Full-service via Doha",
+        duration: "3სთ 15წთ – 9სთ 15წთ",
+        price: "$210 – $540",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.qatarairways.com/"
+      },
+      {
+        airline: "Emirates",
+        route: `TBS → DXB → ${dLabel}`,
+        type: lang === 'ka' ? "პარტნიორი რეისი + Emirates" : "Codeshare + Emirates",
+        duration: "9სთ 45წთ+",
+        price: "$390 – $650",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.emirates.com/"
+      },
+      {
+        airline: "Turkish Airlines",
+        route: `${origin} → IST → ${dLabel}`,
+        type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი IST)" : "1 Stop (Istanbul IST)",
+        duration: "10სთ 20წთ+",
+        price: "$380 – $590",
+        days: lang === 'ka' ? "ყოველდღე" : "Daily",
+        officialUrl: "https://www.turkishairlines.com/"
+      },
+      {
+        airline: "Gulf Air",
+        route: `TBS → BAH → ${dLabel}`,
+        type: lang === 'ka' ? "1 გადაჯდომა (ბაჰრეინი)" : "1 Stop (Bahrain BAH)",
+        duration: "8სთ 50წთ+",
+        price: "$185 – $440",
+        days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
+        officialUrl: "https://www.gulfair.com/"
+      },
+      {
+        airline: "Jazeera Airways",
+        route: `TBS / BUS → KWI → ${dLabel}`,
+        type: lang === 'ka' ? "დაბალბიუჯეტური (ქუვეითი)" : "Low-cost via Kuwait",
+        duration: "7სთ 40წთ+",
+        price: "$130 – $340",
+        days: lang === 'ka' ? "ორშ, ოთხ, პარ" : "Mon, Wed, Fri",
+        officialUrl: "https://www.jazeeraairways.com/"
+      },
+      {
+        airline: "flynas",
+        route: `TBS / BUS → RUH / JED → ${dLabel}`,
+        type: lang === 'ka' ? "დაბალბიუჯეტური (ერ-რიადი)" : "Low-cost via Riyadh",
+        duration: "7სთ 55წთ+",
+        price: "$125 – $330",
+        days: lang === 'ka' ? "სამშ, ხუთშ, კვ" : "Tue, Thu, Sun",
+        officialUrl: "https://www.flynas.com/"
+      }
+    ];
+  }
+
+  // Default comprehensive Europe & International matrix (8–9 airlines)
+  const list = [
+    {
+      airline: "Wizz Air",
+      route: `KUT → ${dLabel}`,
+      type: lang === 'ka' ? "პირდაპირი / დაბალბიუჯეტური (ქუთაისიდან)" : "Direct / Low-cost (from KUT)",
+      duration: "3სთ 45წთ – 4სთ 40წთ",
+      price: "€35 – €89",
+      days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
+      officialUrl: "https://wizzair.com/"
+    },
     {
       airline: "Pegasus Airlines",
-      route: `TBS → SAW → ${dLabel}`,
-      type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი)" : "1 Stop (Istanbul SAW)",
+      route: `${origin} → SAW → ${dLabel}`,
+      type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი SAW)" : "1 Stop (Istanbul SAW)",
       duration: "5სთ 15წთ+",
       price: "$85 – $145",
       days: lang === 'ka' ? "ყოველდღე" : "Daily",
@@ -2982,7 +3266,7 @@ function getFallbackInAppFlights(origin, dest, lang) {
     },
     {
       airline: "AJet",
-      route: `TBS → SAW / ESB → ${dLabel}`,
+      route: `${origin} → SAW / ESB → ${dLabel}`,
       type: lang === 'ka' ? "დაბალბიუჯეტური ტარიფი" : "Low-cost Fare",
       duration: "5სთ 25წთ+",
       price: "$79 – $135",
@@ -3000,41 +3284,70 @@ function getFallbackInAppFlights(origin, dest, lang) {
     },
     {
       airline: "Turkish Airlines",
-      route: `TBS → IST → ${dLabel}`,
+      route: `${origin} → IST → ${dLabel}`,
       type: lang === 'ka' ? "ბარგით და კვებით" : "Full-service + Baggage",
       duration: "5სთ 10წთ+",
       price: "$165 – €260",
       days: lang === 'ka' ? "ყოველდღე" : "Daily",
       officialUrl: "https://www.turkishairlines.com/"
+    },
+    {
+      airline: "LOT Polish Airlines",
+      route: `TBS → WAW → ${dLabel}`,
+      type: lang === 'ka' ? "1 გადაჯდომა (ვარშავა WAW)" : "1 Stop (Warsaw WAW)",
+      duration: "5სთ 45წთ+",
+      price: "€155 – €245",
+      days: lang === 'ka' ? "ყოველდღე" : "Daily",
+      officialUrl: "https://www.lot.com/"
+    },
+    {
+      airline: "Lufthansa",
+      route: `TBS → MUC / FRA → ${dLabel}`,
+      type: lang === 'ka' ? "1 გადაჯდომა (მიუნხენი/ფრანკფურტი)" : "1 Stop (Munich / Frankfurt)",
+      duration: "6სთ 05წთ+",
+      price: "€185 – €290",
+      days: lang === 'ka' ? "ყოველდღე" : "Daily",
+      officialUrl: "https://www.lufthansa.com/"
+    },
+    {
+      airline: "airBaltic",
+      route: `TBS / BUS → RIX → ${dLabel}`,
+      type: lang === 'ka' ? "1 გადაჯდომა (რიგა RIX)" : "1 Stop (Riga RIX)",
+      duration: "6სთ 15წთ+",
+      price: "€129 – €215",
+      days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
+      officialUrl: "https://www.airbaltic.com/"
+    },
+    {
+      airline: "Aegean Airlines",
+      route: `TBS → ATH → ${dLabel}`,
+      type: lang === 'ka' ? "1 გადაჯდომა (ათენი ATH)" : "1 Stop (Athens ATH)",
+      duration: "5სთ 30წთ+",
+      price: "€139 – €225",
+      days: lang === 'ka' ? "ორშ, ოთხ, პარ, კვ" : "Mon, Wed, Fri, Sun",
+      officialUrl: "https://en.aegeanair.com/"
     }
   ];
+
+  if (isKut) {
+    return list.sort((a, b) => (a.airline === 'Wizz Air' ? -1 : b.airline === 'Wizz Air' ? 1 : 0));
+  }
+  if (isBus) {
+    return list.map(item => item.route.startsWith('TBS →') ? { ...item, route: item.route.replace('TBS →', 'BUS / TBS →') } : item);
+  }
+  return list;
 }
 
-async function searchFlightsInApp(customOrigin, customDest) {
-  const originEl = document.getElementById('deal-origin');
-  const destEl = document.getElementById('deal-dest');
-  if (customOrigin && originEl) originEl.value = customOrigin;
-  if (customDest !== undefined && destEl) destEl.value = customDest;
-
-  const origin = originEl?.value || 'TBS';
-  const rawDest = (destEl?.value || '').trim();
-  const l = (window.state && window.state.lang) || 'ka';
-  const resultsBox = document.getElementById('inapp-flight-results');
-  if (!resultsBox) return;
-
-  const flights = getFallbackInAppFlights(origin, rawDest, l);
-  const headerLabel = l === 'ka'
-    ? `რეისები (${origin} → ${rawDest || 'პოპულარული მიმართულებები'})`
-    : `Flights (${origin} → ${rawDest || 'Popular Destinations'})`;
-
+function renderFlightCardsList(resultsBox, flights, headerLabel, l, isAiEnriched) {
   resultsBox.classList.remove('hidden');
   resultsBox.innerHTML = `
     <div class="bg-[#F0FAFD] border border-[#1CA3C8]/50 p-3 space-y-2">
       <div class="flex items-center justify-between gap-2 border-b border-[#1CA3C8]/25 pb-1.5">
-        <span class="text-[11px] font-extrabold text-[#0E7490]">✈️ ${headerLabel}</span>
+        <span class="text-[11px] font-extrabold text-[#0E7490]">✈️ ${headerLabel} (${flights.length})</span>
         <button type="button" onclick="document.getElementById('inapp-flight-results').classList.add('hidden')" class="text-[11px] font-extrabold text-slate-400 hover:text-slate-700 px-1">✕</button>
       </div>
-      <div class="space-y-2">
+      ${isAiEnriched ? `<div class="text-[10px] font-bold text-[#0D9488] bg-white/80 px-2 py-1 border border-teal-200">✓ ${l === 'ka' ? 'განახლებული მარშრუტები და ავიაკომპანიები' : 'Live route & airline combinations'}</div>` : ''}
+      <div class="space-y-2 max-h-[420px] overflow-y-auto pr-0.5">
         ${flights.map(f => {
           const official = resolveAirlineOfficial(f.airline, f.officialUrl);
           return `
@@ -3058,6 +3371,45 @@ async function searchFlightsInApp(customOrigin, customDest) {
       </div>
     </div>
   `;
+}
+
+async function searchFlightsInApp(customOrigin, customDest) {
+  const originEl = document.getElementById('deal-origin');
+  const destEl = document.getElementById('deal-dest');
+  if (customOrigin && originEl) originEl.value = customOrigin;
+  if (customDest !== undefined && destEl) destEl.value = customDest;
+
+  const origin = originEl?.value || 'TBS';
+  const rawDest = (destEl?.value || '').trim();
+  const l = (window.state && window.state.lang) || 'ka';
+  const resultsBox = document.getElementById('inapp-flight-results');
+  if (!resultsBox) return;
+
+  const baseFlights = getFallbackInAppFlights(origin, rawDest, l);
+  const headerLabel = l === 'ka'
+    ? `რეისები (${origin} → ${rawDest || 'პოპულარული მიმართულებები'})`
+    : `Flights (${origin} → ${rawDest || 'Popular Destinations'})`;
+
+  // Render instant 8–9 airlines immediately so there is zero waiting
+  renderFlightCardsList(resultsBox, baseFlights, headerLabel, l, false);
+
+  // If a specific destination is entered, enrich with 8–10 real destination-specific airlines via AI in background
+  if (rawDest) {
+    try {
+      const prompt = l === 'ka'
+        ? `მომეცი 8-დან 10-მდე რეალური ავიაკომპანიის ვარიანტი მარშრუტზე ${origin} (საქართველო) → ${rawDest} (პირდაპირი და 1 გადაჯდომით: Wizz Air, Pegasus, AJet, Turkish Airlines, Georgian Airways, FlyArystan, Air Astana, Uzbekistan Airways, Centrum Air, AZAL, Air Arabia, flydubai, Qatar Airways, LOT, Lufthansa, airBaltic, Aegean, Ryanair, easyJet). დააბრუნე მხოლოდ JSON: {"flights":[{"airline":"Airline Name","route":"${origin} → HUB → ${rawDest}","type":"პირდაპირი / 1 გადაჯდომა","duration":"5სთ 20წთ","price":"$95 – $165","days":"ყოველდღე / დღეები"}]}`
+        : `List 8 to 10 real airline options for flying from ${origin} (Georgia) to ${rawDest} (both direct and 1-stop connections via real hubs using Wizz Air, Pegasus, AJet, Turkish Airlines, Georgian Airways, FlyArystan, Air Astana, Uzbekistan Airways, Centrum Air, AZAL, Air Arabia, flydubai, Qatar Airways, LOT, Lufthansa, airBaltic, Aegean, Ryanair, easyJet). Return ONLY JSON: {"flights":[{"airline":"Airline Name","route":"${origin} → HUB → ${rawDest}","type":"Direct / 1 Stop (Hub)","duration":"5h 20m","price":"$95 – $165","days":"Daily / Days"}]}`;
+      const data = await callGeminiProxy(prompt, 0.35);
+      let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.flights) && parsed.flights.length >= 5) {
+        renderFlightCardsList(resultsBox, parsed.flights.slice(0, 10), headerLabel, l, true);
+      }
+    } catch (e) {
+      // Keep the 8–9 instant fallback airlines smoothly
+    }
+  }
 }
 
 function openFlightSearch(provider, customOrigin, customDest) {
