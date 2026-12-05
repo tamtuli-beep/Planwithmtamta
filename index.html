@@ -689,6 +689,14 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
 }
 
 </style>
+<style>html[lang="ka"] h2[class*="tracking-"],html[lang="ka"] h3[class*="tracking-"],html[lang="ka"] h4[class*="tracking-"]{letter-spacing:.015em!important}</style>
+<style>
+#result-jump-nav{position:sticky;top:64px;z-index:30;margin-left:-4px;margin-right:-4px;padding:8px 4px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid #E2E8F0}
+#result-jump-nav .jump-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#result-jump-nav .jump-row::-webkit-scrollbar{display:none}
+.jump-chip{flex:0 0 auto;white-space:nowrap;padding:7px 14px;border:1px solid #CBD5E1;border-radius:999px;background:#fff;color:#334155;font-size:12px;font-weight:800;line-height:1.2}
+.jump-chip.is-active{background:#0D9488;border-color:#0D9488;color:#fff}
+</style>
 </head>
 <body>
 
@@ -965,7 +973,17 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
           </article>
 
           <!-- 1. CITIZENSHIP VISA POLICY & ENTRY REQUIREMENTS (FIRST AT TOP OF ITINERARY) -->
-          <div id="visa-policy-card" class="trawell-card border-t-2 border-t-[#0D9488] p-5 space-y-2">
+          <nav id="result-jump-nav" class="no-print" aria-label="Sections">
+<div class="jump-row">
+<button type="button" class="jump-chip" data-target="visa-policy-card" onclick="jumpToSection('visa-policy-card')" data-i18n="jumpVisa">🛂 ვიზა</button>
+<button type="button" class="jump-chip" data-target="sec-reg" onclick="jumpToSection('sec-reg')" data-i18n="jumpReg">⚖️ რეგულაციები</button>
+<button type="button" class="jump-chip" data-target="sec-transport" onclick="jumpToSection('sec-transport')" data-i18n="jumpTransport">🚌 ტრანსპორტი</button>
+<button type="button" class="jump-chip" data-target="sec-prices" onclick="jumpToSection('sec-prices')" data-i18n="jumpPrices">💵 ფასები</button>
+<button type="button" class="jump-chip" data-target="days-list" onclick="jumpToSection('days-list')" data-i18n="jumpDays">📅 დღეები</button>
+<button type="button" class="jump-chip" data-target="sec-gear" onclick="jumpToSection('sec-gear')" data-i18n="jumpGear">🎒 ჩალაგება</button>
+</div>
+</nav>
+<div id="visa-policy-card" class="trawell-card border-t-2 border-t-[#0D9488] p-5 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-extrabold uppercase tracking-widest text-[#0E7490] flex items-center gap-1.5">
                 <span data-i18n="visaPolicyTitle">🛂 სავიზო პოლიტიკა და შესვლის პირობები</span>
@@ -989,7 +1007,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
 
           <!-- 4-CARD PRACTICAL TRAVEL BRIEFING -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="trawell-card p-5 border-t-2 border-t-[#F97316] space-y-2">
+            <div id="sec-reg" class="trawell-card p-5 border-t-2 border-t-[#F97316] space-y-2">
               <div class="flex items-center justify-between">
                 <h3 class="font-extrabold text-xs uppercase tracking-widest text-slate-800" data-i18n="cardRegTitle">⚖️ რეგულაციები და გიდი</h3>
                 <span id="res-guide-badge" class="px-2 py-0.5 text-[11px] font-extrabold bg-orange-50 text-[#F97316] border border-orange-200"></span>
@@ -998,13 +1016,13 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
               <div id="res-drone-text" class="text-xs font-bold text-slate-500 bg-slate-50 p-2.5 border border-slate-200"></div>
             </div>
 
-            <div class="trawell-card p-5 border-t-2 border-t-[#1CA3C8] space-y-2">
+            <div id="sec-transport" class="trawell-card p-5 border-t-2 border-t-[#1CA3C8] space-y-2">
               <h3 class="font-extrabold text-xs uppercase tracking-widest text-slate-800" data-i18n="cardTransTitle">🚌 ტრანსპორტი და ავტობუსები</h3>
               <p id="res-trans-text" class="text-sm text-slate-700 leading-relaxed"></p>
               <div id="res-trans-apps" class="text-xs font-bold text-slate-700 bg-slate-50 p-2.5 border border-slate-200"></div>
             </div>
 
-            <div class="trawell-card p-5 border-t-2 border-t-[#0D9488] space-y-2">
+            <div id="sec-prices" class="trawell-card p-5 border-t-2 border-t-[#0D9488] space-y-2">
               <div class="flex items-center justify-between">
                 <h3 class="font-extrabold text-xs uppercase tracking-widest text-slate-800" data-i18n="cardPriceTitle">💵 ფასები და ბიუჯეტი</h3>
                 <span id="res-total-budget" class="px-2 py-0.5 text-[11px] font-extrabold bg-teal-50 text-[#0D9488] border border-teal-200"></span>
@@ -1023,7 +1041,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
           <div id="days-list" class="space-y-5"></div>
 
           <!-- SMART GEAR, PACKING CHECKLIST & RECOMMENDATIONS -->
-          <div class="trawell-card p-6 space-y-5">
+          <div id="sec-gear" class="trawell-card p-6 space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="trawell-section-title" data-i18n="gearTitle">აღჭურვილობისა და ჩალაგების სია</div>
               <span id="gear-progress-badge" class="px-2.5 py-0.5 text-[11px] font-extrabold bg-emerald-50 text-[#2F6F4E] border border-emerald-200">0 / 0</span>
@@ -1938,7 +1956,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=45').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=47').catch(() => {});
   });
 }
 
@@ -2070,6 +2088,7 @@ const I18N = {
     btnRegisterSubmit: "ანგარიშის შექმნა",
     orDivider: "ან",
     btnGoogleSignIn: "Google-ით შესვლა",
+    jumpVisa: "🛂 ვიზა", jumpReg: "⚖️ რეგულაციები", jumpTransport: "🚌 ტრანსპორტი", jumpPrices: "💵 ფასები", jumpDays: "📅 დღეები", jumpGear: "🎒 ჩალაგება",
     footerDisclaimer: "ინფორმაცია საორიენტაციოა და AI-ის დახმარებით მზადდება. ვიზის, ნებართვების, ფასებისა და რეისების დეტალები აუცილებლად გადაამოწმეთ ოფიციალურ წყაროებზე.",
 visaDisclaimer: "⚠️ შესვლის წესები იცვლება. გამგზავრებამდე გადაამოწმეთ საელჩოს ან საგარეო უწყების ოფიციალურ საიტზე.",
     btnSyncNow: "🔄 სინქრონიზაცია",
@@ -2197,6 +2216,7 @@ visaDisclaimer: "⚠️ შესვლის წესები იცვლე
     btnRegisterSubmit: "Create Account",
     orDivider: "OR",
     btnGoogleSignIn: "Continue with Google",
+    jumpVisa: "🛂 Visa", jumpReg: "⚖️ Rules", jumpTransport: "🚌 Transport", jumpPrices: "💵 Prices", jumpDays: "📅 Days", jumpGear: "🎒 Packing",
     footerDisclaimer: "Information is indicative and AI-assisted. Always verify visa, permit, price and flight details with official sources.",
 visaDisclaimer: "⚠️ Entry rules change. Verify with the embassy or foreign ministry website before you travel.",
     btnSyncNow: "🔄 Sync Now",
@@ -2558,6 +2578,7 @@ async function downloadPreconfiguredHtml() {
 // ==================== LANGUAGE SWITCHING ====================
 function setLanguage(lang) {
   window.state.lang = lang;
+  document.documentElement.lang = lang;
   localStorage.setItem('vs_lang', lang);
 
   document.getElementById('lang-ka').className = lang === 'ka'
@@ -2743,7 +2764,7 @@ async function testAiServer() {
     const resp = await fetch('/api/gemini', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: '{"ok":true} Reply with {"status":"ok"}', temperature: 0.1 })
+      body: JSON.stringify({ prompt: 'Use web search. Reply ONLY with JSON {"today":"YYYY-MM-DD","paris_metro_ticket_price":"price"}', temperature: 0.1 })
     });
     const raw = await resp.text();
     let data = {};
@@ -2751,7 +2772,7 @@ async function testAiServer() {
     if (resp.ok) {
       if (box) {
         box.className = 'text-[11px] font-semibold p-2 border border-emerald-200 bg-emerald-50 text-emerald-800';
-        box.textContent = '✅ სერვერი (/api/gemini) იდეალურად მუშაობს!';
+        box.textContent = '✅ სერვერი მუშაობს. ' + (data._grounded && (data._sources || []).length ? '🔎 ცოცხალი ძიება მუშაობს (' + data._sources.length + ' წყარო).' : '⚠️ ცოცხალი ძიება არ მუშაობს: ' + (data._groundingError || 'უცნობი მიზეზი'));
       }
     } else {
       if (box) {
@@ -2865,6 +2886,45 @@ async function refreshLivePlanFacts(plan) {
   }
 }
 
+function positionJumpNav() {
+  const bar = document.getElementById('result-jump-nav');
+  const nb = document.getElementById('trawell-navbar');
+  if (bar) bar.style.top = (nb ? Math.round(nb.getBoundingClientRect().height) : 0) + 'px';
+}
+function jumpOffset() {
+  const bar = document.getElementById('result-jump-nav');
+  const nb = document.getElementById('trawell-navbar');
+  return (nb ? nb.getBoundingClientRect().height : 0) + (bar ? bar.offsetHeight : 0) + 8;
+}
+function jumpToSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - jumpOffset()), behavior: 'smooth' });
+}
+function updateJumpActive() {
+  const chips = document.querySelectorAll('#result-jump-nav .jump-chip');
+  if (!chips.length) return;
+  const limit = jumpOffset() + 24;
+  let active = null;
+  chips.forEach((c) => {
+    const t = document.getElementById(c.dataset.target);
+    if (t && t.offsetParent !== null && t.getBoundingClientRect().top <= limit) active = c;
+  });
+  chips.forEach((c) => c.classList.toggle('is-active', c === active));
+  if (active) {
+    const row = active.parentElement;
+    const left = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+    row.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+  }
+}
+let jumpTicking = false;
+window.addEventListener('scroll', () => {
+  if (jumpTicking) return;
+  jumpTicking = true;
+  requestAnimationFrame(() => { updateJumpActive(); jumpTicking = false; });
+}, { passive: true });
+window.addEventListener('resize', positionJumpNav);
+
 function renderSources(el, obj) {
   if (!el || !obj) return;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2883,7 +2943,7 @@ function hasFreshVerifiedSources(obj, maxAgeHours = 24) {
   return Boolean(hasSources && Number.isFinite(checked) && Date.now() - checked >= 0 && Date.now() - checked <= maxAgeHours * 3600000);
 }
 
-async function callGeminiProxy(prompt, temperature = 0.65) {
+async function callGeminiProxy(prompt, temperature = 0.65, opts = {}) {
   // The Gemini key is kept on the server. Never send it to or store it in the browser.
   prompt = `[Today's date: ${new Date().toISOString().slice(0, 10)}. Use current information from web search and prefer official sources (government, embassy, airline, airport). Prices are approximate: label them as such unless a source states them. If you cannot verify something, say so instead of guessing.]\n\n` + prompt;
 
@@ -2894,7 +2954,7 @@ async function callGeminiProxy(prompt, temperature = 0.65) {
       const resp = await fetch('/api/gemini', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, temperature })
+        body: JSON.stringify({ prompt, temperature, grounded: opts.grounded })
       });
       const rawBody = await resp.text();
       let data = {};
@@ -2933,7 +2993,7 @@ const SCENIC_STOCK_FALLBACKS = [
 ];
 
 async function fetchWikimediaPlacePhoto(query, usedUrls) {
-  if (!query) return '';
+  if (!query || /[\u10A0-\u10FF]/.test(query)) return '';
   try {
     const endpoint = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=1000&format=json&origin=*`;
     const res = await fetch(endpoint);
@@ -2961,8 +3021,9 @@ async function autoAttachLocationPhotos(plan) {
 
   // 1. Fetch cover photo for destination if empty
   if (!plan.coverPhoto) {
-    const coverQuery = `${plan.country_en || window.state.destination || ''} landmark landscape`.trim();
-    const foundCover = await fetchWikimediaPlacePhoto(window.state.destination || plan.country_en, usedUrls)
+    const coverName = plan.destination_en || plan.country_en || '';
+ const coverQuery = `${coverName} landmark landscape`.trim();
+    const foundCover = await fetchWikimediaPlacePhoto(coverName, usedUrls)
       || await fetchWikimediaPlacePhoto(coverQuery, usedUrls)
       || SCENIC_STOCK_FALLBACKS[0];
     plan.coverPhoto = foundCover;
@@ -3045,11 +3106,13 @@ CRITICAL REAL-WORLD RULES:
 4. Provide real payment details (card/Apple Pay acceptance, cash rules like post-2013 USD bills in East Africa, ATMs).
 5. Avoid generic filler; give specific trailheads, viewpoints, sunrise/golden hour timing, and local food spots (avoiding cabbage/lamb/porridge unless requested).
 6. Write EVERY value in the JSON, including each "category" name inside "gear", in ${langName}.
+7. The "days" array MUST contain EXACTLY ${window.state.days} day objects (day 1 to day ${window.state.days}). Never return fewer; one example object below is only the format.
 
 Return ONLY valid JSON with this exact structure:
 {
   "title": "Catchy editorial trip title",
   "country_en": "Standard English country name (e.g. Tanzania, Italy, Iceland)",
+"destination_en": "Main destination (city, mountain or region) in English, e.g. Paris, Mount Kilimanjaro, Dolomites",
   "summary": "2-sentence editorial overview",
   "guide_badge": "Short status e.g. 'Mandatory Guide' or 'Self-Guided OK'",
   "regulations": "Detailed guide, permit & park rules",
@@ -3097,10 +3160,19 @@ Return ONLY valid JSON with this exact structure:
 
   
   try {
-    const data = await callGeminiProxy(prompt, 0.65);
-    let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    rawText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    const parsed = cleanAiData(JSON.parse(rawText));
+    const parseItinerary = async (pr) => {
+      const d = await callGeminiProxy(pr, 0.65, { grounded: false });
+      let t = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      t = t.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+      return cleanAiData(JSON.parse(t));
+    };
+    let parsed = await parseItinerary(prompt);
+    if (!Array.isArray(parsed.days) || parsed.days.length < window.state.days) {
+      try {
+        const again = await parseItinerary(prompt + `\n\nREMINDER: the "days" array MUST contain exactly ${window.state.days} day objects.`);
+        if (Array.isArray(again.days) && again.days.length > (Array.isArray(parsed.days) ? parsed.days.length : 0)) parsed = again;
+      } catch (_) {}
+    }
 
     parsed.coverPhoto = '';
     parsed.dayPhotos = {};
@@ -3180,6 +3252,8 @@ function renderItineraryResult() {
   document.getElementById('res-title').textContent = p.title || window.state.destination;
   document.getElementById('res-summary').textContent = p.summary || '';
   renderLiveFactsNote(p);
+  positionJumpNav();
+  updateJumpActive();
 
   document.getElementById('res-guide-badge').textContent = p.guide_badge || '';
   document.getElementById('res-reg-text').textContent = p.regulations || '';
@@ -3378,7 +3452,7 @@ renderSources(detEl, parsed);
   } catch (err) {
     if (sumEl) {
       sumEl.textContent = isKa
-        ? `${citLabel}-ის მოქალაქეებისთვის ${destLabel}-ში გამგზავრებამდე გადაამოწმეთ საკონსულოს ან ოფიციალური სავიზო პორტალის მოთხოვნები.`
+        ? `მოქალაქეობა: ${citLabel} → მიმართულება: ${destLabel}. ვიზის წესები ცოცხალ წყაროებზე ვერ გადამოწმდა. გადაამოწმეთ საკონსულოში ან ოფიციალურ სავიზო პორტალზე.`
         : `Verify official embassy or e-Visa portal requirements for ${citLabel} citizens traveling to ${destLabel}.`;
     }
     if (badgeEl) badgeEl.textContent = isKa ? 'სავიზო წესი' : 'Visa Rule';
