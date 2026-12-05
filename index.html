@@ -1956,7 +1956,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=49').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=50').catch(() => {});
   });
 }
 
@@ -3438,7 +3438,111 @@ function showVisaUnverified(vp, isKa) {
   }
 }
 
-function renderVisaPolicyBlock() {
+const COUNTRY_ISO2 = {"004":"af","008":"al","012":"dz","020":"ad","024":"ao","028":"ag","032":"ar","051":"am","036":"au","040":"at","031":"az","044":"bs","048":"bh","050":"bd","052":"bb","112":"by","056":"be","084":"bz","204":"bj","064":"bt","068":"bo","070":"ba","072":"bw","076":"br","096":"bn","100":"bg","854":"bf","108":"bi","132":"cv","116":"kh","120":"cm","124":"ca","140":"cf","148":"td","152":"cl","156":"cn","170":"co","174":"km","178":"cg","180":"cd","188":"cr","384":"ci","191":"hr","192":"cu","196":"cy","203":"cz","208":"dk","262":"dj","212":"dm","214":"do","218":"ec","818":"eg","222":"sv","226":"gq","232":"er","233":"ee","748":"sz","231":"et","242":"fj","246":"fi","250":"fr","266":"ga","270":"gm","268":"ge","276":"de","288":"gh","300":"gr","308":"gd","320":"gt","324":"gn","624":"gw","328":"gy","332":"ht","340":"hn","348":"hu","352":"is","356":"in","360":"id","364":"ir","368":"iq","372":"ie","376":"il","380":"it","388":"jm","392":"jp","400":"jo","398":"kz","404":"ke","296":"ki","408":"kp","410":"kr","414":"kw","417":"kg","418":"la","428":"lv","422":"lb","426":"ls","430":"lr","434":"ly","438":"li","440":"lt","442":"lu","450":"mg","454":"mw","458":"my","462":"mv","466":"ml","470":"mt","584":"mh","478":"mr","480":"mu","484":"mx","583":"fm","498":"md","492":"mc","496":"mn","499":"me","504":"ma","508":"mz","104":"mm","516":"na","520":"nr","524":"np","528":"nl","554":"nz","558":"ni","562":"ne","566":"ng","807":"mk","578":"no","512":"om","586":"pk","585":"pw","275":"ps","591":"pa","598":"pg","600":"py","604":"pe","608":"ph","616":"pl","620":"pt","634":"qa","642":"ro","643":"ru","646":"rw","659":"kn","662":"lc","670":"vc","882":"ws","674":"sm","678":"st","682":"sa","686":"sn","688":"rs","690":"sc","694":"sl","702":"sg","703":"sk","705":"si","090":"sb","706":"so","710":"za","728":"ss","724":"es","144":"lk","729":"sd","740":"sr","752":"se","756":"ch","760":"sy","762":"tj","834":"tz","764":"th","626":"tl","768":"tg","776":"to","780":"tt","788":"tn","792":"tr","795":"tm","798":"tv","800":"ug","804":"ua","784":"ae","826":"gb","840":"us","858":"uy","860":"uz","548":"vu","336":"va","862":"ve","704":"vn","887":"ye","894":"zm","716":"zw"};
+const SCHENGEN_ISO2 = ['at','be','bg','hr','cz','dk','ee','fi','fr','de','gr','hu','is','it','lv','li','lt','lu','mt','nl','no','pl','pt','ro','sk','si','es','se','ch'];
+
+async function fetchVisaDataset(fromId, toId) {
+  const from = COUNTRY_ISO2[fromId], to = COUNTRY_ISO2[toId];
+  if (!from || !to) return null;
+  const key = `${from}>${to}`;
+  window.__visaDataCache = window.__visaDataCache || {};
+  if (window.__visaDataCache[key]) return window.__visaDataCache[key];
+  try {
+    const r = await fetch(`/api/visa?from=${from}&to=${to}`);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || !d.status || d.status === 'unknown') return null;
+    window.__visaDataCache[key] = d;
+    return d;
+  } catch (_) { return null; }
+}
+
+function describeVisaStatus(d, toIso2, ka) {
+  const days = d.days ? Number(d.days) : null;
+  const st = String(d.status || '').toLowerCase();
+  const schengen = SCHENGEN_ISO2.includes(toIso2);
+  const schengenNote = schengen && days ? (ka ? ' შენგენის ზონაში ეს ვადა ითვლება ნებისმიერ 180-დღიან პერიოდში.' : ' In the Schengen Area this counts within any 180-day period.') : '';
+  const dayTxt = days ? (ka ? ` დასაშვები ვადა: ${days} დღემდე.` : ` Allowed stay: up to ${days} days.`) : '';
+  switch (st) {
+    case 'visa free':
+      return { badge: ka ? (days ? `უვიზო • ${days} დღე` : 'უვიზო') : (days ? `Visa-free • ${days} days` : 'Visa-free'),
+        summary: (ka ? 'ტურისტული ვიზიტისთვის ვიზა არ არის საჭირო.' : 'No visa is needed for a tourist visit.') + dayTxt + schengenNote };
+    case 'visa on arrival':
+      return { badge: ka ? 'ვიზა ჩასვლისას' : 'Visa on arrival',
+        summary: (ka ? 'ვიზა გაიცემა ჩასვლისას, აეროპორტში ან სასაზღვრო პუნქტზე.' : 'A visa is issued on arrival at the airport or border.') + dayTxt };
+    case 'eta':
+      return { badge: ka ? 'საჭიროა ETA' : 'ETA required',
+        summary: (ka ? 'გამგზავრებამდე საჭიროა ელექტრონული სამგზავრო ნებართვა (ETA), რომელიც ონლაინ ფორმდება.' : 'An electronic travel authorisation (ETA) must be obtained online before travel.') + dayTxt };
+    case 'e-visa':
+      return { badge: ka ? 'საჭიროა e-Visa' : 'e-Visa required',
+        summary: (ka ? 'გამგზავრებამდე საჭიროა ელექტრონული ვიზა (e-Visa), რომელიც ონლაინ ფორმდება.' : 'An electronic visa (e-Visa) must be obtained online before travel.') + dayTxt };
+    case 'visa required':
+      return { badge: ka ? 'საჭიროა ვიზა' : 'Visa required',
+        summary: ka ? 'გამგზავრებამდე საჭიროა ვიზა, რომელიც საელჩოში ან საკონსულოში ფორმდება.' : 'A visa must be obtained from an embassy or consulate before travel.' };
+    case 'no admission':
+      return { badge: ka ? 'შესვლა შეზღუდულია' : 'Entry restricted',
+        summary: ka ? 'ამ პასპორტით შესვლა ამჟამად შეზღუდულია ან დაუშვებელია.' : 'Entry with this passport is currently restricted or not permitted.' };
+    default:
+      return null;
+  }
+}
+
+async function renderVisaPolicyBlock() {
+  const p = window.state.currentPlan;
+  const card = document.getElementById('visa-policy-card');
+  if (!p || !card) return;
+  const isKa = window.state.lang === 'ka';
+  const cit = getSelectedCitizenshipCountry();
+  const destEn = p.country_en || window.state.destination || '';
+  const destMatch = COUNTRIES_195.find(c =>
+    destEn.toLowerCase().includes(c.en.toLowerCase()) || c.en.toLowerCase().includes(destEn.toLowerCase())
+  );
+  if (!destMatch || destMatch.id === cit.id || !COUNTRY_ISO2[cit.id] || !COUNTRY_ISO2[destMatch.id]) {
+    renderVisaPolicyBlockAI();
+    return;
+  }
+  const badgeEl = document.getElementById('visa-policy-badge');
+  const sumEl = document.getElementById('visa-policy-summary');
+  const detEl = document.getElementById('visa-policy-details');
+  const pairEl = document.getElementById('visa-policy-pair');
+  const citLabel = isKa ? cit.ka : cit.en;
+  const destLabel = isKa ? destMatch.ka : destMatch.en;
+  if (pairEl) pairEl.textContent = isKa ? `პასპორტი: ${citLabel} → მიმართულება: ${destLabel}` : `Passport: ${citLabel} → Destination: ${destLabel}`;
+  if (badgeEl) badgeEl.textContent = isKa ? '⏳ მოწმდება' : '⏳ Checking';
+  if (sumEl) sumEl.textContent = '';
+  if (detEl) detEl.textContent = '';
+
+  const d = await fetchVisaDataset(cit.id, destMatch.id);
+  if (window.state.currentPlan !== p) return;
+  const info = d && describeVisaStatus(d, COUNTRY_ISO2[destMatch.id], isKa);
+  if (!info) { renderVisaPolicyBlockAI(); return; }
+
+  if (badgeEl) badgeEl.textContent = info.badge;
+  if (sumEl) sumEl.textContent = info.summary;
+  if (detEl) {
+    detEl.textContent = '';
+    const vp = p.visa_policy;
+    const citOk = vp && (!vp.citizenship_en || vp.citizenship_en.toLowerCase() === cit.en.toLowerCase());
+    if (citOk && vp.requirements) {
+      const req = document.createElement('div');
+      req.textContent = (isKa ? '📋 დოკუმენტები (AI-ის რჩევა, გადაამოწმეთ): ' : '📋 Documents (AI suggestion, please verify): ') + vp.requirements;
+      detEl.appendChild(req);
+    }
+    const src = document.createElement('div');
+    src.className = 'mt-2 text-[11px] text-slate-500';
+    const upd = d.source && d.source.updated ? (isKa ? `, განახლდა: ${escapeHtml(d.source.updated)}` : `, updated: ${escapeHtml(d.source.updated)}`) : '';
+    src.innerHTML = (isKa ? '📚 სტატუსის წყარო: ' : '📚 Status source: ')
+      + `<a class="underline" target="_blank" rel="noopener noreferrer" href="${escapeHtml((d.source && d.source.url) || 'https://www.passportindex.org/')}">${escapeHtml((d.source && d.source.name) || 'Passport Index')}</a>` + upd + '.';
+    detEl.appendChild(src);
+    appendOfficialVisaLinks(detEl);
+  }
+}
+
+async function refreshVisaPolicyForCurrentPlan() {
+  return renderVisaPolicyBlock();
+}
+
+function renderVisaPolicyBlockAI() {
   const p = window.state.currentPlan;
   const card = document.getElementById('visa-policy-card');
   if (!p || !card) return;
@@ -3487,11 +3591,11 @@ showVisaUnverified(vp, isKa);
       ? `მოწმდება სავიზო პოლიტიკა (${citLabel} → ${destLabel})...`
       : `Checking visa policy (${citLabel} → ${destLabel})...`;
     if (detEl) detEl.textContent = '';
-    refreshVisaPolicyForCurrentPlan();
+    refreshVisaPolicyAI();
   }
 }
 
-async function refreshVisaPolicyForCurrentPlan() {
+async function refreshVisaPolicyAI() {
   const p = window.state.currentPlan;
   if (!p) return;
   const isKa = window.state.lang === 'ka';
@@ -3518,7 +3622,7 @@ async function refreshVisaPolicyForCurrentPlan() {
   }
 
   if (destMatch && destMatch.id === cit.id) {
-    renderVisaPolicyBlock();
+    renderVisaPolicyBlockAI();
     return;
   }
 
