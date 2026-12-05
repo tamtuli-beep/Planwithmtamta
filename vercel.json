@@ -5,6 +5,9 @@
     },
     "api/visa.js": {
       "maxDuration": 20
+    },
+    "api/photo.js": {
+      "maxDuration": 15
     }
   }
 }

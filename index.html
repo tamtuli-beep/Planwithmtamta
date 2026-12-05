@@ -948,6 +948,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
           <article class="trawell-card overflow-hidden">
             <div id="cover-preview-wrap" class="hidden relative h-56 sm:h-72 w-full bg-slate-200">
               <img id="cover-preview-img" src="" alt="Cover" class="w-full h-full object-cover" />
+              <span id="cover-photo-credit" class="absolute bottom-2 right-3 px-2 py-0.5 bg-black/50 text-white/90 text-[10px] font-semibold hidden"></span>
               <button onclick="removeCoverPhoto()" class="absolute top-3 right-3 px-2.5 py-1 bg-black/65 text-white text-xs font-bold no-print">✕</button>
             </div>
 
@@ -1956,7 +1957,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=55').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=57').catch(() => {});
   });
 }
 
@@ -3122,23 +3123,92 @@ const SCENIC_STOCK_FALLBACKS = [
   "https://images.unsplash.com/photo-1609198092458-38a293c7ac4b?auto=format&fit=crop&w=1000&q=80"
 ];
 
-async function fetchWikimediaPlacePhoto(query, usedUrls) {
-  if (!query || /[\u10A0-\u10FF]/.test(query)) return '';
+
+// ==================== FREE STOCK PHOTOS (Pexels via /api/photo) ====================
+const STOCK_FALLBACK_CREDIT = { photographer: 'Unsplash', url: 'https://unsplash.com/' };
+window.__stockCache = window.__stockCache || {};
+async function fetchStockPhotoList(query) {
+  const q = String(query || '').trim();
+  if (q.length < 2 || /[Ⴀ-ჿ]/.test(q)) return [];
+  if (window.__stockCache[q]) return window.__stockCache[q];
   try {
-    const endpoint = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=1000&format=json&origin=*`;
-    const res = await fetch(endpoint);
-    if (!res.ok) return '';
-    const json = await res.json();
-    const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
+    const r = await fetch('/api/photo?q=' + encodeURIComponent(q));
+    if (!r.ok) return [];
+    const d = await r.json();
+    const list = (d.photos || []).filter((x) => x && /^https:\/\/images\.pexels\.com\//.test(x.src || ''));
+    window.__stockCache[q] = list;
+    return list;
+  } catch (_) { return []; }
+}
+// Returns { src, credit } for the first unused photo, or null.
+async function fetchStockPhoto(query, usedUrls) {
+  const list = await fetchStockPhotoList(query);
+  const hit = list.find((x) => !usedUrls.has(x.src));
+  if (!hit) return null;
+  usedUrls.add(hit.src);
+  return { src: hit.src, credit: { photographer: hit.photographer, photographer_url: hit.photographer_url, url: hit.url, source: 'Pexels' } };
+}
+function photoCreditHtml(c) {
+  if (!c) return '';
+  const ka = window.state.lang === 'ka';
+  if (c.source === 'Pexels') {
+    return `📷 <a class="underline" target="_blank" rel="noopener noreferrer" href="${escapeHtml(c.photographer_url || c.url)}">${escapeHtml(c.photographer || 'Pexels')}</a> / <a class="underline" target="_blank" rel="noopener noreferrer" href="${escapeHtml(c.url || 'https://www.pexels.com/')}">Pexels</a>`;
+  }
+  return `📷 <a class="underline" target="_blank" rel="noopener noreferrer" href="https://unsplash.com/">${ka ? 'Unsplash' : 'Unsplash'}</a>`;
+}
+function photoQueriesForDay(d, plan) {
+  const country = plan.country_en || '';
+  const city = plan.destination_en || '';
+  return [
+    d.location_name ? `${d.location_name} ${city || country}`.trim() : '',
+    d.photo_query || '',
+    d.location_name || '',
+    `${city || country} landmark`.trim()
+  ].filter((x, i, arr) => x && arr.indexOf(x) === i);
+}
+
+// Photos must show the place itself: no news, war or disaster images.
+const PHOTO_BLOCK_RE = /\b(war|wars|attack|attacks|strike|strikes|bombing|bombings|massacre|invasion|shelling|explosion|blast|fire|fires|disaster|earthquake|flood|siege|battle|riot|riots|protest|protests|killing|killings|shooting|crash|missile|drone|terror|terrorism|terrorist|genocide|conflict|occupation|offensive|airstrike|casualt\w*|victims?|funeral|murder|assassination|coup|refugee\w*|destroyed|destruction|ruins of war|pandemic|covid)\b/i;
+const PHOTO_SKIP_WORDS = new Set(['the','and','of','in','at','on','to','city','town','old','new','national','park','landmark','landscape','view','area','district','region','tour','day','trip']);
+function photoTokens(text) {
+  return String(text || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !PHOTO_SKIP_WORDS.has(w));
+}
+function photoUsable(src, title, usedUrls) {
+  if (!src || usedUrls.has(src)) return false;
+  const lower = src.toLowerCase();
+  if (lower.endsWith('.svg') || /flag_of_|locator|coat_of_arms|logo|_map|map_|seal_of/.test(lower)) return false;
+  if (PHOTO_BLOCK_RE.test(String(title || '')) || PHOTO_BLOCK_RE.test(decodeURIComponent(lower).replace(/[_-]/g, ' '))) return false;
+  return true;
+}
+async function wikiPageImages(params) {
+  const url = 'https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=1000&format=json&origin=*&redirects=1&' + params;
+  const res = await fetch(url);
+  if (!res.ok) return [];
+  const json = await res.json();
+  return Object.values(json?.query?.pages || {}).sort((x, y) => (x.index || 99) - (y.index || 99));
+}
+async function fetchWikimediaPlacePhoto(query, usedUrls) {
+  if (!query || /[Ⴀ-ჿ]/.test(query)) return '';
+  try {
+    // 1) Exact article first, e.g. "St. Peter's Basilica" (also the part before a comma).
+    const names = [query, String(query).split(',')[0]].map((x) => x.trim()).filter((x, i, arr) => x && arr.indexOf(x) === i);
+    for (const name of names) {
+      const pages = await wikiPageImages('titles=' + encodeURIComponent(name));
+      for (const p of pages) {
+        if (p.missing !== undefined) continue;
+        const src = p?.thumbnail?.source || '';
+        if (photoUsable(src, p.title, usedUrls)) { usedUrls.add(src); return src; }
+      }
+    }
+    // 2) Search, accepting only articles whose title matches words of the place name.
+    const want = photoTokens(query);
+    const pages = await wikiPageImages('generator=search&gsrlimit=6&gsrsearch=' + encodeURIComponent(query));
     for (const p of pages) {
       const src = p?.thumbnail?.source || '';
-      if (!src) continue;
-      const lower = src.toLowerCase();
-      if (lower.endsWith('.svg') || lower.includes('flag_of_') || lower.includes('map') || lower.includes('locator') || lower.includes('coat_of_arms') || lower.includes('logo')) continue;
-      if (!usedUrls.has(src)) {
-        usedUrls.add(src);
-        return src;
-      }
+      const titleTokens = new Set(photoTokens(p.title));
+      if (want.length && !want.some((w) => titleTokens.has(w))) continue;
+      if (photoUsable(src, p.title, usedUrls)) { usedUrls.add(src); return src; }
     }
   } catch (e) {}
   return '';
@@ -3146,43 +3216,36 @@ async function fetchWikimediaPlacePhoto(query, usedUrls) {
 
 async function autoAttachLocationPhotos(plan) {
   if (!plan || !Array.isArray(plan.days)) return;
-  const usedUrls = new Set();
-  plan.dayPhotos = plan.dayPhotos || {};
+  if (plan._photoFillRunning) return;
+  plan._photoFillRunning = true;
+  try {
+    const usedUrls = new Set(Object.values(plan.dayPhotos || {}).concat(plan.coverPhoto ? [plan.coverPhoto] : []));
+    plan.dayPhotos = plan.dayPhotos || {};
+    plan.photoCredits = plan.photoCredits || {};
 
-  // 1. Fetch cover photo for destination if empty
-  if (!plan.coverPhoto) {
-    const coverName = plan.destination_en || plan.country_en || '';
- const coverQuery = `${coverName} landmark landscape`.trim();
-    const foundCover = await fetchWikimediaPlacePhoto(coverName, usedUrls)
-      || await fetchWikimediaPlacePhoto(coverQuery, usedUrls)
-      || SCENIC_STOCK_FALLBACKS[0];
-    plan.coverPhoto = foundCover;
-    if (window.state.currentPlan === plan) {
-      renderItineraryResult();
+    // 1. Cover photo
+    if (!plan.coverPhoto) {
+      const name = plan.destination_en || plan.country_en || '';
+      const found = await fetchStockPhoto(name, usedUrls) || await fetchStockPhoto(`${name} travel`, usedUrls);
+      plan.coverPhoto = found ? found.src : SCENIC_STOCK_FALLBACKS[0];
+      plan.photoCredits.cover = found ? found.credit : STOCK_FALLBACK_CREDIT;
+      if (window.state.currentPlan === plan) renderItineraryResult();
     }
+
+    // 2. One photo per day (sequential, so two days never get the same photo)
+    for (let idx = 0; idx < plan.days.length; idx++) {
+      if (plan.dayPhotos[idx]) continue;
+      let found = null;
+      for (const q of photoQueriesForDay(plan.days[idx], plan)) {
+        found = await fetchStockPhoto(q, usedUrls);
+        if (found) break;
+      }
+      plan.dayPhotos[idx] = found ? found.src : SCENIC_STOCK_FALLBACKS[(idx + 1) % SCENIC_STOCK_FALLBACKS.length];
+      plan.photoCredits[idx] = found ? found.credit : STOCK_FALLBACK_CREDIT;
+    }
+  } finally {
+    plan._photoFillRunning = false;
   }
-
-  // 2. Fetch distinct real location photo for every day in parallel
-  await Promise.all(plan.days.map(async (d, idx) => {
-    if (plan.dayPhotos[idx]) return;
-    const queries = [
-      d.photo_query,
-      d.location_name ? `${d.location_name} ${plan.country_en || ''}`.trim() : '',
-      `${d.title || ''} ${plan.country_en || ''}`.trim(),
-      `${plan.country_en || window.state.destination || ''} travel`
-    ].filter(Boolean);
-
-    let url = '';
-    for (const q of queries) {
-      url = await fetchWikimediaPlacePhoto(q, usedUrls);
-      if (url) break;
-    }
-    if (!url) {
-      url = SCENIC_STOCK_FALLBACKS[(idx + 1) % SCENIC_STOCK_FALLBACKS.length];
-    }
-    plan.dayPhotos[idx] = url;
-  }));
-
   if (window.state.currentPlan === plan) {
     renderItineraryResult();
     autoUpdateSavedFavorite();
@@ -3192,15 +3255,21 @@ async function autoAttachLocationPhotos(plan) {
 async function refreshDayLocationPhoto(idx) {
   const p = window.state.currentPlan;
   if (!p || !p.days?.[idx]) return;
-  const d = p.days[idx];
-  const currentUrl = p.dayPhotos?.[idx] || '';
-  const usedUrls = new Set(Object.values(p.dayPhotos || {}));
-  if (currentUrl) usedUrls.add(currentUrl);
-  const altQuery = `${d.location_name || d.photo_query || d.title} ${p.country_en || ''}`.trim();
-  const newUrl = await fetchWikimediaPlacePhoto(altQuery, usedUrls)
-    || SCENIC_STOCK_FALLBACKS[(idx + Math.floor(Math.random() * 4) + 1) % SCENIC_STOCK_FALLBACKS.length];
+  const usedUrls = new Set(Object.values(p.dayPhotos || {}).concat(p.coverPhoto ? [p.coverPhoto] : []));
+  let found = null;
+  for (const q of photoQueriesForDay(p.days[idx], p)) {
+    found = await fetchStockPhoto(q, usedUrls);
+    if (found) break;
+  }
   p.dayPhotos = p.dayPhotos || {};
-  p.dayPhotos[idx] = newUrl;
+  p.photoCredits = p.photoCredits || {};
+  if (found) {
+    p.dayPhotos[idx] = found.src;
+    p.photoCredits[idx] = found.credit;
+  } else {
+    p.dayPhotos[idx] = SCENIC_STOCK_FALLBACKS[(idx + Math.floor(Math.random() * 4) + 1) % SCENIC_STOCK_FALLBACKS.length];
+    p.photoCredits[idx] = STOCK_FALLBACK_CREDIT;
+  }
   renderItineraryResult();
   autoUpdateSavedFavorite();
 }
@@ -3258,7 +3327,7 @@ Return ONLY valid JSON with this exact structure:
       "day": 1,
       "title": "Day title",
       "location_name": "Main city, mountain, canyon, or landmark of the day",
-      "photo_query": "Specific English Wikipedia/Wikimedia landmark or place search term (e.g. 'Registan Samarkand', 'Shira Camp Kilimanjaro', 'Seceda Dolomites')",
+      "photo_query": "Specific English stock-photo search term for this place (e.g. 'Registan Samarkand', 'Shira Camp Kilimanjaro', 'Seceda Dolomites')",
       "elevation_or_distance": "e.g. 2,100m → 2,785m • 6 km",
       "morning": "Detailed morning plan",
       "afternoon": "Detailed afternoon plan",
@@ -3366,6 +3435,13 @@ async function translateActiveItinerary() {
 function renderItineraryResult() {
   const p = window.state.currentPlan;
   if (!p) return;
+  // Drop previously attached news/war photos (from older versions).
+  // Only free stock photos are kept: older Wikipedia/Wikimedia images are replaced automatically.
+  const notStock = (u) => /wikipedia\.org|wikimedia\.org/i.test(String(u || ''));
+  let replaced = false;
+  if (notStock(p.coverPhoto)) { p.coverPhoto = ''; replaced = true; }
+  Object.keys(p.dayPhotos || {}).forEach((k) => { if (notStock(p.dayPhotos[k])) { delete p.dayPhotos[k]; replaced = true; } });
+  if (replaced) setTimeout(() => autoAttachLocationPhotos(p), 0);
   setTimeout(saveDraftPlan, 0);
   cleanAiInPlace(p);
   const dict = I18N[window.state.lang];
@@ -3376,6 +3452,8 @@ function renderItineraryResult() {
   const coverWrap = document.getElementById('cover-preview-wrap');
   if (p.coverPhoto) {
     document.getElementById('cover-preview-img').src = p.coverPhoto;
+    const cc = document.getElementById('cover-photo-credit');
+    if (cc) { const ch = photoCreditHtml(p.photoCredits && p.photoCredits.cover); cc.innerHTML = ch; cc.classList.toggle('hidden', !ch); }
     coverWrap.classList.remove('hidden');
   } else {
     coverWrap.classList.add('hidden');
@@ -3411,6 +3489,7 @@ function renderItineraryResult() {
             <img src="${dayPhoto}" alt="${escapeHtml(d.location_name || d.title)}" onerror="this.onerror=null; this.src='${SCENIC_STOCK_FALLBACKS[0]}';" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-500" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"></div>
             ${d.location_name ? `<span class="absolute bottom-2.5 left-3 px-2.5 py-1 bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold tracking-wide">📍 ${d.location_name}</span>` : ''}
+            ${p.photoCredits && p.photoCredits[idx] ? `<span class="absolute bottom-2.5 right-3 px-2 py-0.5 bg-black/50 text-white/90 text-[10px] font-semibold">${photoCreditHtml(p.photoCredits[idx])}</span>` : ''}
             <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5 no-print">
               <button type="button" onclick="refreshDayLocationPhoto(${idx})" title="${window.state.lang === 'ka' ? 'სხვა ფოტოს ჩატვირთვა' : 'Load another photo'}" class="px-2 py-1 bg-black/65 hover:bg-[#1CA3C8] text-white text-xs font-bold transition">🔄</button>
               <button type="button" onclick="removeDayPhoto(${idx})" title="${window.state.lang === 'ka' ? 'წაშლა' : 'Remove'}" class="px-2 py-1 bg-black/65 hover:bg-red-600 text-white text-xs font-bold transition">✕</button>
