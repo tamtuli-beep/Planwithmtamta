@@ -2773,9 +2773,16 @@ function renderSources(el, obj) {
   const src = (obj._sources || []).filter((x) => /^https:\/\//.test(x.uri || '')).slice(0, 3);
   const d = document.createElement('div');
   d.className = 'mt-2 text-[11px] text-slate-400';
-  d.innerHTML = (window.state.lang === 'ka' ? '🕒 შემოწმდა: ' : '🕒 Checked: ') + esc(obj._checked || '') +
+  const checked = obj._checked ? new Date(obj._checked).toLocaleString(window.state.lang === 'ka' ? 'ka-GE' : 'en-GB') : '';
+  d.innerHTML = (window.state.lang === 'ka' ? '🕒 შემოწმდა: ' : '🕒 Checked: ') + esc(checked || (window.state.lang === 'ka' ? 'დრო უცნობია' : 'time unavailable')) +
     (src.length ? ' • ' + src.map((x) => `<a class="underline" target="_blank" rel="noopener noreferrer" href="${esc(x.uri)}">${esc(x.title || 'source')}</a>`).join(' · ') : '');
   el.appendChild(d);
+}
+
+function hasFreshVerifiedSources(obj, maxAgeHours = 24) {
+  const checked = Date.parse(obj?._checked || '');
+  const hasSources = Array.isArray(obj?._sources) && obj._sources.some(x => x && /^https:\/\//.test(x.uri || ''));
+  return Boolean(hasSources && Number.isFinite(checked) && Date.now() - checked >= 0 && Date.now() - checked <= maxAgeHours * 3600000);
 }
 
 async function callGeminiProxy(prompt, temperature = 0.65) {
@@ -3189,7 +3196,7 @@ function renderVisaPolicyBlock() {
   }
 
   const vp = p.visa_policy;
-  if (vp && vp.summary && (!vp.citizenship_en || vp.citizenship_en.toLowerCase() === cit.en.toLowerCase())) {
+  if (vp && vp.summary && hasFreshVerifiedSources(vp) && (!vp.citizenship_en || vp.citizenship_en.toLowerCase() === cit.en.toLowerCase())) {
     if (badgeEl) badgeEl.textContent = vp.status_badge || (isKa ? 'სავიზო ინფორმაცია' : 'Visa Info');
     if (sumEl) sumEl.textContent = vp.summary;
     if (detEl) detEl.textContent = vp.requirements ? `📋 ${vp.requirements}` : '';
@@ -3252,11 +3259,13 @@ Return ONLY valid JSON:
   "requirements": "Required entry documents (passport validity, return ticket, accommodation proof, travel insurance, official e-Visa/ETA requirement if any)."
 }`;
     const data = await callGeminiProxy(prompt, 0.1);
+    const verifiedSources = Array.isArray(data._sources) ? data._sources.filter(x => x && /^https:\/\//.test(x.uri || '')) : [];
+    if (data._grounded !== true || verifiedSources.length === 0) throw new Error('Visa information could not be verified against live sources.');
     let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
     const parsed = JSON.parse(raw);
-    parsed._sources = data._sources || [];
-parsed._checked = new Date().toISOString().slice(0, 10);
+    parsed._sources = verifiedSources;
+    parsed._checked = data._checkedAt || new Date().toISOString();
 p.visa_policy = parsed;
     if (window.state.currentPlan === p) {
       if (badgeEl) badgeEl.textContent = parsed.status_badge || '';
@@ -3697,80 +3706,7 @@ function compressImageWithByteCap(file, maxW, quality, maxBytes, callback) {
   reader.readAsDataURL(file);
 }
 
-const CURATED_FLIGHT_DEALS = [
-  {
-    routeKa: "ქუთაისი → რომი / მილანი",
-    routeEn: "Kutaisi → Rome / Milan",
-    airline: "Wizz Air",
-    price: "€29 – €59",
-    tipKa: "ყველაზე იაფია სამშაბათს და ოთხშაბათს (Wizz Discount Club -€10).",
-    tipEn: "Cheapest Tue–Wed; Wizz Discount Club saves €10 per segment.",
-    origin: "KUT",
-    destQuery: "Rome",
-    planDestKa: "რომი და ტოსკანა, იტალია",
-    planDestEn: "Rome & Tuscany, Italy"
-  },
-  {
-    routeKa: "თბილისი → სტამბოლი / ევროპა",
-    routeEn: "Tbilisi → Istanbul / Europe",
-    airline: "Pegasus / AJet / Turkish",
-    price: "$79 – $139",
-    tipKa: "ხშირი 40%-იანი აქციები Light ტარიფზე 4–6 კვირით ადრე.",
-    tipEn: "Frequent 40% flash sales on Light fares 4–6 weeks ahead.",
-    origin: "TBS",
-    destQuery: "Istanbul",
-    planDestKa: "სტამბოლი და კაპადოკია",
-    planDestEn: "Istanbul & Cappadocia"
-  },
-  {
-    routeKa: "ქუთაისი → აქტაუ / ალმათი",
-    routeEn: "Kutaisi → Aktau / Almaty",
-    airline: "FlyArystan / Air Astana",
-    price: "$65 – $115",
-    tipKa: "პირდაპირი რეისი კასპიის ზღვასა და მანგისტაუს კანიონებთან.",
-    tipEn: "Direct low-cost hop to Caspian coast & Mangystau canyons.",
-    origin: "KUT",
-    destQuery: "Aktau",
-    planDestKa: "აქტაუ და მანგისტაუ, ყაზახეთი",
-    planDestEn: "Aktau & Mangystau, Kazakhstan"
-  },
-  {
-    routeKa: "თბილისი → ტაშკენტი / სამარყანდი",
-    routeEn: "Tbilisi → Tashkent / Samarkand",
-    airline: "Uzbekistan Airways / Centrum Air",
-    price: "$115 – $179",
-    tipKa: "პირდაპირი რეისები უზბეკეთში + შიდა ჩქაროსნული Afrosiyob მატარებელი.",
-    tipEn: "Direct flights to Uzbekistan + high-speed Afrosiyob rail to Samarkand.",
-    origin: "TBS",
-    destQuery: "Tashkent",
-    planDestKa: "უზბეკეთი და ყაზახეთი",
-    planDestEn: "Uzbekistan & Kazakhstan"
-  },
-  {
-    routeKa: "ქუთაისი → ათენი / ლარნაკა",
-    routeEn: "Kutaisi → Athens / Larnaca",
-    airline: "Wizz Air / Aegean",
-    price: "€35 – €75",
-    tipKa: "იდეალური გაზაფხული-შემოდგომის ბიუჯეტური გაფრენა.",
-    tipEn: "Best shoulder-season Mediterranean deals from Kutaisi.",
-    origin: "KUT",
-    destQuery: "Athens",
-    planDestKa: "ათენი და ჰალკიდიკი, საბერძნეთი",
-    planDestEn: "Athens & Halkidiki, Greece"
-  },
-  {
-    routeKa: "თბილისი → დუბაი / შარჯა / დოჰა",
-    routeEn: "Tbilisi → Dubai / Sharjah / Doha",
-    airline: "Air Arabia / flydubai / Qatar",
-    price: "$110 – $195",
-    tipKa: "საუკეთესო ჰაბი აზიისა და აფრიკის (ზანზიბარი/კილიმანჯარო) რეისებისთვის.",
-    tipEn: "Top connecting hubs for Asia & East Africa (Zanzibar / Kilimanjaro).",
-    origin: "TBS",
-    destQuery: "Dubai",
-    planDestKa: "ზანზიბარი, ტანზანია",
-    planDestEn: "Zanzibar, Tanzania"
-  }
-];
+const CURATED_FLIGHT_DEALS = []; // No static fares: show only currently source-verified search results.
 
 const AIRLINE_OFFICIAL_SITES = {
   "vanilla sky": { name: "Vanilla Sky Georgia", url: "https://ticket.vanillasky.ge/", badge: "VSK" },
@@ -3827,361 +3763,7 @@ function resolveAirlineOfficial(airlineName, explicitUrl) {
   return { name: airlineName || 'Airline', url: 'https://www.skyscanner.net/' };
 }
 
-function getDomesticGeorgiaFlights(origin, dest, lang) {
-  const q = (dest || '').toLowerCase().trim();
-  if (!q) return null;
-
-  const isMestia = /mestia|svaneti|ushguli|მესტია|სვანეთ|უშგულ/.test(q);
-  const isAmbrolauri = /ambrolauri|racha|ამბროლაურ|რაჭა/.test(q);
-  const isBatumi = /batumi|adjara|ბათუმ|აჭარა/.test(q);
-  const isKutaisi = /kutaisi|imereti|ქუთაის|იმერეთ/.test(q);
-  const isTbilisi = /tbilisi|natakhtari|თბილის|ნატახტარ/.test(q);
-  const isOtherDomesticNoAirport = /tusheti|omalo|kazbegi|stepantsminda|borjomi|bakuriani|gudauri|sighnaghi|telavi|zugdidi|gori|vardzia|martvili|თუშეთ|ომალო|ყაზბეგ|სტეფანწმინდ|ბორჯომ|ბაკურიან|გუდაურ|სიღნაღ|თელავ|ზუგდიდ|გორ|ვარძი|მარტვილ/.test(q);
-
-  if (isMestia) {
-    return {
-      isDomestic: true,
-      noteKa: "საქართველოს შიდა რეისი: მესტიის მიმართულებით საერთაშორისო ავიაკომპანიები (Wizz Air, Pegasus, AJet) არ დაფრინავენ. რეისებს ასრულებს მხოლოდ Vanilla Sky Georgia (მცირე ზომის L-410 თვითმფრინავით, ამინდზე დამოკიდებული).",
-      noteEn: "Domestic Georgia flight: International airlines (Wizz Air, Pegasus, AJet) do not fly to Mestia. Operated exclusively by Vanilla Sky Georgia (L-410 turboprop, weather-dependent).",
-      flights: [
-        {
-          airline: "Vanilla Sky Georgia",
-          route: "ნატახტარი → UGMS (მესტია)",
-          type: lang === 'ka' ? "შიდა რეისი (თბილისიდან ~30 წთ-ში ნატახტარის აეროდრომიდან)" : "Domestic Flight (from Natakhtari airfield near Tbilisi)",
-          duration: "45 წთ",
-          price: "90 ₾ (ერთი გზა)",
-          days: lang === 'ka' ? "ორშ, ოთხ, პარ, კვ (სეზონურად ყოველდღე)" : "Mon, Wed, Fri, Sun (daily in peak season)",
-          officialUrl: "https://ticket.vanillasky.ge/"
-        },
-        {
-          airline: "Vanilla Sky Georgia",
-          route: "KUT (ქუთაისი) → UGMS (მესტია)",
-          type: lang === 'ka' ? "შიდა რეისი (ქუთაისის აეროპორტიდან)" : "Domestic Flight (from Kutaisi Airport)",
-          duration: "35 წთ",
-          price: "50 ₾ (ერთი გზა)",
-          days: lang === 'ka' ? "ორშაბათი, პარასკევი" : "Mon, Fri",
-          officialUrl: "https://ticket.vanillasky.ge/"
-        }
-      ]
-    };
-  }
-
-  if (isAmbrolauri) {
-    return {
-      isDomestic: true,
-      noteKa: "საქართველოს შიდა რეისი: ამბროლაურის (რაჭა) მიმართულებით რეისებს ასრულებს მხოლოდ Vanilla Sky Georgia.",
-      noteEn: "Domestic Georgia flight: Ambrolauri (Racha) is operated exclusively by Vanilla Sky Georgia.",
-      flights: [
-        {
-          airline: "Vanilla Sky Georgia",
-          route: "ნატახტარი → UGAM (ამბროლაური)",
-          type: lang === 'ka' ? "შიდა რეისი (ნატახტარის აეროდრომიდან)" : "Domestic Flight (from Natakhtari airfield)",
-          duration: "35 წთ",
-          price: "50 ₾ (ერთი გზა)",
-          days: lang === 'ka' ? "პარასკევი, კვირა" : "Fri, Sun",
-          officialUrl: "https://ticket.vanillasky.ge/"
-        }
-      ]
-    };
-  }
-
-  if (isBatumi) {
-    return {
-      isDomestic: true,
-      noteKa: "საქართველოს შიდა რეისი: თბილისი–ბათუმის შიდა ავიარეისს ასრულებს Vanilla Sky Georgia.",
-      noteEn: "Domestic Georgia flight: Tbilisi–Batumi domestic route is operated by Vanilla Sky Georgia.",
-      flights: [
-        {
-          airline: "Vanilla Sky Georgia",
-          route: "TBS (თბილისი) → BUS (ბათუმი)",
-          type: lang === 'ka' ? "შიდა რეისი (პირდაპირი)" : "Domestic Direct Flight",
-          duration: "55 წთ",
-          price: "125 ₾ (ერთი გზა)",
-          days: lang === 'ka' ? "სეზონური / კვირაში რამდენჯერმე" : "Seasonal / several times weekly",
-          officialUrl: "https://ticket.vanillasky.ge/"
-        }
-      ]
-    };
-  }
-
-  if (isKutaisi || isTbilisi) {
-    return {
-      isDomestic: true,
-      noteKa: "ამ ქალაქებს შორის რეგულარული კომერციული შიდა ავიარეისი არ სრულდება — გადაადგილება ხდება მატარებლით (Georgian Railway) ან მიკროავტობუსით/ავტობუსით (Georgian Bus / Omnibus).",
-      noteEn: "There are no regular commercial domestic flights between these cities — travel by Georgian Railway train or intercity coach (Georgian Bus / Omnibus).",
-      flights: []
-    };
-  }
-
-  if (isOtherDomesticNoAirport) {
-    return {
-      isDomestic: true,
-      noteKa: "ამ ლოკაციაზე სამგზავრო აეროპორტი არ არსებობს და კომერციული ავიარეისები არ სრულდება. გადაადგილება შესაძლებელია სახმელეთო ტრანსპორტით (მარშრუტკა / 4x4 / ავტომობილი).",
-      noteEn: "There is no commercial passenger airport at this domestic destination. Travel is by ground transport (marshrutka / 4x4 / car).",
-      flights: []
-    };
-  }
-
-  return null;
-}
-
-function getFallbackInAppFlights(origin, dest, lang) {
-  const isKut = origin === 'KUT';
-  const isBus = origin === 'BUS';
-  const dLabel = dest || (lang === 'ka' ? 'ევროპა / აზია' : 'Europe / Asia');
-  const q = (dest || '').toLowerCase();
-
-  const isCentralAsia = /uzbek|tashkent|samarkand|bukhara|kazakh|almaty|aktau|astana|mangystau|უზბეკ|ტაშკენტ|სამარყანდ|ყაზახ|ალმათ|აქტაუ|მანგისტაუ/.test(q);
-  const isAfricaOrGulf = /tanzania|kilimanjaro|zanzibar|kenya|nairobi|dubai|doha|qatar|abu dhabi|oman|ტანზან|კილიმანჯარ|ზანზიბარ|კენი|დუბაი|დოჰა/.test(q);
-
-  if (isCentralAsia) {
-    return [
-      {
-        airline: "FlyArystan",
-        route: `KUT → ALA / SCO → ${dLabel}`,
-        type: lang === 'ka' ? "პირდაპირი / დაბალბიუჯეტური" : "Direct / Low-cost",
-        duration: "2სთ 15წთ – 4სთ 10წთ",
-        price: "$65 – $115",
-        days: lang === 'ka' ? "ოთხშაბათი, კვირა" : "Wed, Sun",
-        officialUrl: "https://flyarystan.com/"
-      },
-      {
-        airline: "Air Astana",
-        route: `${origin} → ALA → ${dLabel}`,
-        type: lang === 'ka' ? "პირდაპირი / ბარგით" : "Direct / Full-service",
-        duration: "3სთ 50წთ+",
-        price: "$135 – $210",
-        days: lang === 'ka' ? "ორშ, ოთხ, პარ, შაბ" : "Mon, Wed, Fri, Sat",
-        officialUrl: "https://airastana.com/"
-      },
-      {
-        airline: "Uzbekistan Airways",
-        route: `TBS → TAS → ${dLabel}`,
-        type: lang === 'ka' ? "პირდაპირი (ტაშკენტი)" : "Direct to Tashkent",
-        duration: "3სთ 35წთ",
-        price: "$125 – $195",
-        days: lang === 'ka' ? "სამშაბათი, პარასკევი, კვირა" : "Tue, Fri, Sun",
-        officialUrl: "https://www.uzairways.com/"
-      },
-      {
-        airline: "Centrum Air",
-        route: `TBS / BUS → TAS → ${dLabel}`,
-        type: lang === 'ka' ? "დაბალბიუჯეტური პირდაპირი" : "Low-cost Direct",
-        duration: "3სთ 30წთ",
-        price: "$95 – $155",
-        days: lang === 'ka' ? "ორშაბათი, ხუთშაბათი" : "Mon, Thu",
-        officialUrl: "https://www.centrum-air.com/"
-      },
-      {
-        airline: "Qanot Sharq",
-        route: `TBS → TAS / SKD → ${dLabel}`,
-        type: lang === 'ka' ? "პირდაპირი / ჩარტერული" : "Direct / Regional",
-        duration: "3სთ 40წთ",
-        price: "$110 – $170",
-        days: lang === 'ka' ? "ოთხშაბათი, შაბათი" : "Wed, Sat",
-        officialUrl: "https://www.qanotsharq.com/"
-      },
-      {
-        airline: "Azerbaijan Airlines (AZAL)",
-        route: `TBS → GYD → ${dLabel}`,
-        type: lang === 'ka' ? "1 მოკლე გადაჯდომა (ბაქო)" : "1 Short Stop (Baku GYD)",
-        duration: "4სთ 55წთ+",
-        price: "$119 – $185",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.azal.az/"
-      },
-      {
-        airline: "Pegasus Airlines",
-        route: `${origin} → SAW → ${dLabel}`,
-        type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი SAW)" : "1 Stop (Istanbul SAW)",
-        duration: "7სთ 20წთ+",
-        price: "$129 – $199",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.flypgs.com/"
-      },
-      {
-        airline: "Turkish Airlines",
-        route: `${origin} → IST → ${dLabel}`,
-        type: lang === 'ka' ? "ბარგით და კვებით" : "Full-service + Baggage",
-        duration: "7სთ 10წთ+",
-        price: "$195 – $290",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.turkishairlines.com/"
-      }
-    ];
-  }
-
-  if (isAfricaOrGulf) {
-    return [
-      {
-        airline: "Air Arabia",
-        route: `${origin} → SHJ → ${dLabel}`,
-        type: lang === 'ka' ? "დაბალბიუჯეტური (შარჯა)" : "Low-cost via Sharjah",
-        duration: "3სთ 25წთ – 9სთ 40წთ",
-        price: "$115 – $360",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.airarabia.com/"
-      },
-      {
-        airline: "flydubai",
-        route: `${origin} → DXB → ${dLabel}`,
-        type: lang === 'ka' ? "პირდაპირი / 1 გადაჯდომა (დუბაი)" : "Direct / 1 Stop (Dubai DXB)",
-        duration: "3სთ 30წთ – 9სთ 30წთ",
-        price: "$145 – $420",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.flydubai.com/"
-      },
-      {
-        airline: "Qatar Airways",
-        route: `TBS → DOH → ${dLabel}`,
-        type: lang === 'ka' ? "პრემიუმ სერვისი (დოჰა)" : "Full-service via Doha",
-        duration: "3სთ 15წთ – 9სთ 15წთ",
-        price: "$210 – $540",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.qatarairways.com/"
-      },
-      {
-        airline: "Emirates",
-        route: `TBS → DXB → ${dLabel}`,
-        type: lang === 'ka' ? "პარტნიორი რეისი + Emirates" : "Codeshare + Emirates",
-        duration: "9სთ 45წთ+",
-        price: "$390 – $650",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.emirates.com/"
-      },
-      {
-        airline: "Turkish Airlines",
-        route: `${origin} → IST → ${dLabel}`,
-        type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი IST)" : "1 Stop (Istanbul IST)",
-        duration: "10სთ 20წთ+",
-        price: "$380 – $590",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.turkishairlines.com/"
-      },
-      {
-        airline: "Gulf Air",
-        route: `TBS → BAH → ${dLabel}`,
-        type: lang === 'ka' ? "1 გადაჯდომა (ბაჰრეინი)" : "1 Stop (Bahrain BAH)",
-        duration: "8სთ 50წთ+",
-        price: "$185 – $440",
-        days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
-        officialUrl: "https://www.gulfair.com/"
-      },
-      {
-        airline: "Jazeera Airways",
-        route: `TBS / BUS → KWI → ${dLabel}`,
-        type: lang === 'ka' ? "დაბალბიუჯეტური (ქუვეითი)" : "Low-cost via Kuwait",
-        duration: "7სთ 40წთ+",
-        price: "$130 – $340",
-        days: lang === 'ka' ? "ორშ, ოთხ, პარ" : "Mon, Wed, Fri",
-        officialUrl: "https://www.jazeeraairways.com/"
-      },
-      {
-        airline: "flynas",
-        route: `TBS / BUS → RUH / JED → ${dLabel}`,
-        type: lang === 'ka' ? "დაბალბიუჯეტური (ერ-რიადი)" : "Low-cost via Riyadh",
-        duration: "7სთ 55წთ+",
-        price: "$125 – $330",
-        days: lang === 'ka' ? "სამშ, ხუთშ, კვ" : "Tue, Thu, Sun",
-        officialUrl: "https://www.flynas.com/"
-      }
-    ];
-  }
-
-  // Only show generic international hub carriers when NO specific destination was typed (browse mode)
-  if (!q) {
-    const list = [
-      {
-        airline: "Wizz Air",
-        route: "KUT → ევროპა (რომი, მილანი, ვენა, ათენი, ბერლინი...)",
-        type: lang === 'ka' ? "პირდაპირი / დაბალბიუჯეტური (ქუთაისიდან)" : "Direct / Low-cost (from KUT)",
-        duration: "3სთ 45წთ – 4სთ 40წთ",
-        price: "€35 – €89",
-        days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
-        officialUrl: "https://wizzair.com/"
-      },
-      {
-        airline: "Pegasus Airlines",
-        route: `${origin} → SAW → ევროპა / აზია`,
-        type: lang === 'ka' ? "1 გადაჯდომა (სტამბოლი SAW)" : "1 Stop (Istanbul SAW)",
-        duration: "5სთ 15წთ+",
-        price: "$85 – $145",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.flypgs.com/"
-      },
-      {
-        airline: "AJet",
-        route: `${origin} → SAW / ESB → ევროპა / ახლო აღმოსავლეთი`,
-        type: lang === 'ka' ? "დაბალბიუჯეტური ტარიფი" : "Low-cost Fare",
-        duration: "5სთ 25წთ+",
-        price: "$79 – $135",
-        days: lang === 'ka' ? "ორშ, ოთხ, პარ, კვ" : "Mon, Wed, Fri, Sun",
-        officialUrl: "https://ajet.com/"
-      },
-      {
-        airline: "Georgian Airways",
-        route: "TBS → ევროპა (პარიზი, ვენა, ამსტერდამი, ბერლინი, მილანი...)",
-        type: lang === 'ka' ? "პირდაპირი რეისი" : "Direct Flight",
-        duration: "3სთ 30წთ – 4სთ 40წთ",
-        price: "€145 – €240",
-        days: lang === 'ka' ? "კვირაში 2–3 რეისი" : "2–3x weekly",
-        officialUrl: "https://www.georgian-airways.com/"
-      },
-      {
-        airline: "Turkish Airlines",
-        route: `${origin} → IST → მსოფლიო ქსელი`,
-        type: lang === 'ka' ? "ბარგით და კვებით" : "Full-service + Baggage",
-        duration: "5სთ 10წთ+",
-        price: "$165 – €260",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.turkishairlines.com/"
-      },
-      {
-        airline: "LOT Polish Airlines",
-        route: "TBS → WAW → ევროპა / აშშ",
-        type: lang === 'ka' ? "1 გადაჯდომა (ვარშავა WAW)" : "1 Stop (Warsaw WAW)",
-        duration: "5სთ 45წთ+",
-        price: "€155 – €245",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.lot.com/"
-      },
-      {
-        airline: "Lufthansa",
-        route: "TBS → MUC / FRA → ევროპა / მსოფლიო",
-        type: lang === 'ka' ? "1 გადაჯდომა (მიუნხენი/ფრანკფურტი)" : "1 Stop (Munich / Frankfurt)",
-        duration: "6სთ 05წთ+",
-        price: "€185 – €290",
-        days: lang === 'ka' ? "ყოველდღე" : "Daily",
-        officialUrl: "https://www.lufthansa.com/"
-      },
-      {
-        airline: "airBaltic",
-        route: "TBS / BUS → RIX → ჩრდ. ევროპა / ბალტიისპირეთი",
-        type: lang === 'ka' ? "1 გადაჯდომა (რიგა RIX)" : "1 Stop (Riga RIX)",
-        duration: "6სთ 15წთ+",
-        price: "€129 – €215",
-        days: lang === 'ka' ? "სამშ, ხუთშ, შაბ" : "Tue, Thu, Sat",
-        officialUrl: "https://www.airbaltic.com/"
-      },
-      {
-        airline: "Aegean Airlines",
-        route: "TBS → ATH → საბერძნეთი / ევროპა",
-        type: lang === 'ka' ? "1 გადაჯდომა (ათენი ATH)" : "1 Stop (Athens ATH)",
-        duration: "5სთ 30წთ+",
-        price: "€139 – €225",
-        days: lang === 'ka' ? "ორშ, ოთხ, პარ, კვ" : "Mon, Wed, Fri, Sun",
-        officialUrl: "https://en.aegeanair.com/"
-      }
-    ];
-    if (isKut) return list.sort((a, b) => (a.airline === 'Wizz Air' ? -1 : b.airline === 'Wizz Air' ? 1 : 0));
-    if (isBus) return list.map(item => item.route.startsWith('TBS →') ? { ...item, route: item.route.replace('TBS →', 'BUS / TBS →') } : item);
-    return list;
-  }
-
-  return null;
-}
-
-function renderFlightCardsList(resultsBox, flights, headerLabel, l, statusNote, isWarning) {
+function renderFlightCardsList(resultsBox, flights, headerLabel, l, statusNote, isWarning, verification = null) {
   resultsBox.classList.remove('hidden');
   resultsBox.innerHTML = `
     <div class="bg-[#F0FAFD] border border-[#1CA3C8]/50 p-3 space-y-2">
@@ -4190,6 +3772,7 @@ function renderFlightCardsList(resultsBox, flights, headerLabel, l, statusNote, 
         <button type="button" onclick="document.getElementById('inapp-flight-results').classList.add('hidden')" class="text-[11px] font-extrabold text-slate-400 hover:text-slate-700 px-1">✕</button>
       </div>
       ${statusNote ? `<div class="text-[11px] font-semibold leading-snug px-2.5 py-2 border ${isWarning ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-white/90 text-slate-700 border-teal-200'}">${statusNote}</div>` : ''}
+      ${verification ? `<div class="text-[10px] text-slate-500">${l === 'ka' ? 'შემოწმებულია' : 'Checked'}: ${new Date(verification.checkedAt).toLocaleString(l === 'ka' ? 'ka-GE' : 'en-GB')} · ${l === 'ka' ? 'წყაროები ქვემოთ' : 'Sources below'}</div>` : ''}
       ${flights.length ? `
         <div class="space-y-2 max-h-[420px] overflow-y-auto pr-0.5">
           ${flights.map(f => {
@@ -4198,7 +3781,7 @@ function renderFlightCardsList(resultsBox, flights, headerLabel, l, statusNote, 
               <a href="${official.url}" target="_blank" rel="noopener noreferrer" class="block bg-white border border-slate-200 hover:border-[#1CA3C8] p-2.5 transition group shadow-2xs">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-extrabold text-slate-800 group-hover:text-[#1CA3C8] transition">${f.airline}</span>
-                  <span class="px-2 py-0.5 bg-teal-50 text-[#0D9488] border border-teal-200 text-[11px] font-extrabold shrink-0">${f.price}</span>
+                  <span class="px-2 py-0.5 bg-teal-50 text-[#0D9488] border border-teal-200 text-[11px] font-extrabold shrink-0">${f.price || (l === 'ka' ? 'ფასი გადაამოწმეთ' : 'Check fare')}</span>
                 </div>
                 <div class="text-[11px] font-bold text-slate-700 mt-0.5">${f.route}</div>
                 <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-500 mt-1">
@@ -4214,6 +3797,7 @@ function renderFlightCardsList(resultsBox, flights, headerLabel, l, statusNote, 
           }).join('')}
         </div>
       ` : ''}
+      ${verification && verification.sources?.length ? `<div class="pt-2 border-t border-[#1CA3C8]/20 text-[10px] text-slate-600">${l === 'ka' ? 'წყაროები:' : 'Sources:'} ${verification.sources.map(x => `<a class="underline mr-2" href="${String(x.uri).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}" target="_blank" rel="noopener noreferrer">${String(x.title || 'source').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</a>`).join('')}</div>` : ''}
     </div>
   `;
 }
@@ -4234,28 +3818,14 @@ async function searchFlightsInApp(customOrigin, customDest) {
     ? `რეისები (${origin} → ${rawDest || 'პოპულარული მიმართულებები'})`
     : `Flights (${origin} → ${rawDest || 'Popular Destinations'})`;
 
-  // 1. Check domestic Georgian destinations FIRST so international low-cost carriers are NEVER hallucinated!
-  const domestic = getDomesticGeorgiaFlights(origin, rawDest, l);
-  if (domestic) {
-    renderFlightCardsList(
-      resultsBox,
-      domestic.flights,
-      headerLabel,
-      l,
-      l === 'ka' ? domestic.noteKa : domestic.noteEn,
-      domestic.flights.length === 0
-    );
-    return;
-  }
-
-  // 2. Empty destination browse mode -> show curated popular hubs from selected Georgian airport
+  // Never display preset, cached, or invented routes/prices. Every search must be verified against current web sources.
   if (!rawDest) {
-    const browsePreset = getFallbackInAppFlights(origin, '', l) || [];
-    renderFlightCardsList(resultsBox, browsePreset, headerLabel, l, '', false);
+    renderFlightCardsList(resultsBox, [], headerLabel, l,
+      l === 'ka' ? 'მიუთითეთ დანიშნულების ქალაქი — დაუდასტურებელ პოპულარულ რეისებს არ ვაჩვენებთ.' : 'Enter a destination city. Unverified popular-route presets are not shown.', true);
     return;
   }
 
-  // 3. Guard against absurd / gibberish / non-place inputs before calling AI
+  // Guard against absurd / gibberish / non-place inputs before calling AI
   const hasLetters = /[a-zA-ZႠ-ჿ]{2,}/.test(rawDest);
   const looksLikeGibberish = !hasLetters || rawDest.length > 80 || /(.){3,}/i.test(rawDest);
   if (looksLikeGibberish) {
@@ -4297,16 +3867,24 @@ async function searchFlightsInApp(customOrigin, customDest) {
 აბსოლუტური აკრძალვა (არავითარ შემთხვევაში არ მოიგონო და არ შექმნა აბსურდული რეისები!):
 1. თუ "${rawDest}" არ არის რეალური გეოგრაფიული ადგილი, არის გამოგონილი/უაზრო სიტყვა, ან არ აქვს მოქმედი სამგზავრო აეროპორტი (მაგ. მთის მწვერვალი, პატარა სოფელი, ეროვნული პარკი, კუნძული აეროპორტის გარეშე, საქართველოს ქალაქი რეისის გარეშე), დააბრუნე: {"has_flights": false, "note": "ამ მიმართულებით პირდაპირი ან კომერციული ავიარეისი არ არსებობს.", "flights": []}.
 2. თუ არჩეული გამგზავრების აეროპორტიდან (${origin}) რეალურად არ სრულდება კომერციული რეისი "${rawDest}"-ის მიმართულებით (მაგ. NKT-დან მხოლოდ მესტია და ამბროლაური სრულდება; KUT-დან ან BUS-დან ბევრ შორეულ ქვეყანაში არ არის რეალური ბილეთი/კავშირი), არ ჩასვა სხვა აეროპორტის რეისები და არ მოიგონო არარსებული გადაჯდომები! დააბრუნე {"has_flights": false, "note": "აეროპორტიდან ${origin} მიმართულებით „${rawDest}“ რეისი არ მოიძებნა.", "flights": []}.
-3. მხოლოდ იმ შემთხვევაში, თუ 100%-ით დარწმუნებული ხარ, რომ ${origin}-დან რეალურად დაფრინავენ კომერციული ავიაკომპანიები "${rawDest}"-ის მოქმედ აეროპორტში (პირდაპირი ან სტანდარტული 1 გადაჯდომით), ჩამოთვალე მხოლოდ რეალური ავიაკომპანიები (მაქსიმუმ 8).
-დააბრუნე მხოლოდ JSON: {"has_flights": true/false, "note": "მოკლე განმარტება თუ რეისი არ არის", "flights":[{"airline":"Real Airline","route":"${origin} → IATA","type":"პირდაპირი / 1 გადაჯდომა (HUB)","duration":"4სთ 10წთ","price":"$110 – $180","days":"ყოველდღე / დღეები"}]}`
+3. ჩამოთვალე მხოლოდ იმ ავიაკომპანიების მარშრუტები, რომლებიც მიმდინარე ძიების წყაროებში პირდაპირ დასტურდება. არ გამოიცნო და არ შეავსო სავარაუდო რეისები.
+4. ფასი, ფრენის ხანგრძლივობა და კვირის დღეები მიუთითე მხოლოდ მაშინ, თუ ეს მონაცემები წყაროში პირდაპირ წერია; სხვა შემთხვევაში დატოვე ცარიელი სტრიქონი. არ გამოიგონო სავარაუდო ფასების დიაპაზონი.
+დააბრუნე მხოლოდ JSON: {"has_flights": true/false, "note": "მოკლე განმარტება", "flights":[{"airline":"Real Airline","route":"${origin} → IATA","type":"პირდაპირი ან წყაროში დადასტურებული გადაჯდომა","duration":"მხოლოდ წყაროში თუ წერია, სხვა შემთხვევაში ცარიელი","price":"მხოლოდ წყაროში თუ წერია, სხვა შემთხვევაში ცარიელი","days":"მხოლოდ წყაროში თუ წერია, სხვა შემთხვევაში ცარიელი"}]}`
       : `STRICT FACTUAL VERIFICATION: User is searching real commercial flights specifically departing from ${originFull} to "${rawDest}".
 ZERO-HALLUCINATION RULE (NEVER invent or fabricate flights!):
 1. If "${rawDest}" is gibberish, fictional, not a real city/airport, or lacks an active commercial passenger airport (e.g., mountain peak, village, national park, domestic Georgian town without flights), return: {"has_flights": false, "note": "No commercial flights operate to this destination.", "flights": []}.
 2. If no genuine commercial route exists departing specifically from ${origin} to "${rawDest}" (for instance, NKT only serves Mestia & Ambrolauri; KUT/BUS do not serve routes that only depart TBS), NEVER substitute another departure airport and NEVER invent fake connections! Return {"has_flights": false, "note": "No flights found from ${origin} to ${rawDest}.", "flights": []}.
-3. ONLY if you are 100% certain real commercial airlines operate from ${origin} to an active commercial airport in "${rawDest}" (direct or standard 1-stop), list ONLY those real airlines (max 8).
-Return ONLY valid JSON: {"has_flights": true/false, "note": "Brief reason if false", "flights":[{"airline":"Real Airline","route":"${origin} → IATA","type":"Direct / 1 Stop (HUB)","duration":"4h 10m","price":"$110 – $180","days":"Daily / Days"}]}`;
+3. List only airline routes directly supported by sources returned in this current search. Do not infer routes from airline networks or general knowledge.
+4. Include fare, duration and operating days only when explicitly stated in a source; otherwise use an empty string. Never invent estimated price ranges.
+Return ONLY valid JSON: {"has_flights": true/false, "note": "Brief explanation", "flights":[{"airline":"Real Airline","route":"${origin} → IATA","type":"Direct or source-confirmed connection","duration":"Only if sourced, otherwise empty","price":"Only if sourced, otherwise empty","days":"Only if sourced, otherwise empty"}]}`;
 
     const data = await callGeminiProxy(prompt, 0.05);
+    const sourceList = Array.isArray(data._sources) ? data._sources.filter(x => x && /^https:\/\//.test(x.uri || '')) : [];
+    if (data._grounded !== true || sourceList.length === 0) {
+      renderFlightCardsList(resultsBox, [], headerLabel, l,
+        l === 'ka' ? 'რეისების სანდო წყაროებით გადამოწმება ამჟამად ვერ მოხერხდა. მონაცემები არ გამოჩნდება, რათა არ მოგაწოდოთ ვარაუდი.' : 'Could not verify flights against reliable live sources. No speculative results are shown.', true);
+      return;
+    }
     let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
     const parsed = JSON.parse(raw);
@@ -4314,6 +3892,7 @@ Return ONLY valid JSON: {"has_flights": true/false, "note": "Brief reason if fal
     // Filter out any malformed/suspicious entries just in case
     const cleanFlights = Array.isArray(parsed.flights)
       ? parsed.flights.filter(f => f && typeof f.airline === 'string' && f.airline.trim().length >= 2 && typeof f.route === 'string' && f.route.includes('→'))
+        .map(f => ({ ...f, price: typeof f.price === 'string' ? f.price : '', duration: typeof f.duration === 'string' ? f.duration : '', days: typeof f.days === 'string' ? f.days : '' }))
       : [];
 
     if (parsed.has_flights === false || cleanFlights.length === 0) {
@@ -4324,7 +3903,8 @@ Return ONLY valid JSON: {"has_flights": true/false, "note": "Brief reason if fal
       return;
     }
 
-    renderFlightCardsList(resultsBox, cleanFlights.slice(0, 8), headerLabel, l, parsed.note || '', false);
+    renderFlightCardsList(resultsBox, cleanFlights.slice(0, 8), headerLabel, l, parsed.note || '', false,
+      { checkedAt: new Date().toISOString(), sources: sourceList });
   } catch (e) {
     renderFlightCardsList(
       resultsBox,
@@ -4332,8 +3912,8 @@ Return ONLY valid JSON: {"has_flights": true/false, "note": "Brief reason if fal
       headerLabel,
       l,
       l === 'ka'
-        ? `აეროპორტიდან ${origin} მიმართულებით „${rawDest}“ რეისი არ მოიძებნა.`
-        : `No flights found from ${origin} to "${rawDest}".`,
+        ? 'რეისების გადამოწმებისას ტექნიკური შეცდომა დაფიქსირდა. სცადეთ მოგვიანებით.'
+        : 'A technical error occurred while verifying flights. Please try again later.',
       true
     );
   }
@@ -4415,6 +3995,10 @@ window.renderSidebarWidgets = function() {
   const dealsWrap = document.getElementById('sidebar-flight-deals');
   if (dealsWrap) {
     const l = window.state.lang;
+    if (!CURATED_FLIGHT_DEALS.length) {
+      dealsWrap.innerHTML = `<div class="text-xs text-stone-500 leading-relaxed py-2">${l === 'ka' ? 'ფიქსირებულ აქციებსა და ძველ ფასებს აღარ ვაჩვენებთ. გამოიყენეთ ზემოთ რეისების ძიება — შედეგები გამოჩნდება მხოლოდ მიმდინარე წყაროებით გადამოწმების შემდეგ.' : 'Static promotions and stale fares are hidden. Use the flight search above; results appear only after verification against current sources.'}</div>`;
+      return;
+    }
     dealsWrap.innerHTML = CURATED_FLIGHT_DEALS.map(d => {
       const routeTitle = l === 'ka' ? d.routeKa : d.routeEn;
       const tipText = l === 'ka' ? d.tipKa : d.tipEn;
