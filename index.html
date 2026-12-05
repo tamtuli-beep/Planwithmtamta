@@ -172,6 +172,221 @@
     }
   </style>
 <style>html,body{max-width:100%}body{overflow-x:clip}.nav-scroll{scrollbar-width:none}.nav-scroll::-webkit-scrollbar{display:none}</style>
+<style>
+
+/* ================================================================
+   PLANWITHMTAMTA — EDITORIAL TRAVEL UI REFRESH (v41)
+   Visual-only layer: preserves existing IDs, event handlers and app logic.
+   ================================================================ */
+:root {
+  --bg-canvas: #f5f6f1;
+  --bg-soft: #eef2eb;
+  --border-light: #e3e8df;
+  --ink-dark: #172b25;
+  --ink-muted: #718078;
+  --trawell-teal: #167a68;
+  --trawell-teal-dark: #105d50;
+  --trawell-teal-soft: #e8f3ed;
+  --trawell-ocean: #d9ece7;
+  --trawell-land: #b8d8c5;
+  --trawell-visited: #167a68;
+  --trawell-coral: #d97757;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg-canvas);
+  color: var(--ink-dark);
+  font-family: 'Noto Sans Georgian', sans-serif;
+  letter-spacing: -.012em;
+}
+.trawell-nav,
+.trawell-nav.trawell-nav-scrolled {
+  background: rgba(250,252,248,.96) !important;
+  color: #19372e !important;
+  border-bottom: 1px solid rgba(29,67,54,.1) !important;
+  box-shadow: 0 8px 30px rgba(26,49,39,.07);
+  backdrop-filter: blur(18px);
+}
+.trawell-nav .nav-item-link,
+.trawell-nav.trawell-nav-scrolled .nav-item-link { color: #35564a !important; }
+.trawell-nav .nav-item-link:hover,
+.trawell-nav .nav-link-active,
+.trawell-nav.trawell-nav-scrolled .nav-item-link:hover,
+.trawell-nav.trawell-nav-scrolled .nav-link-active { color: #167a68 !important; }
+.nav-link-active { border-bottom-color: #d97757 !important; }
+.trawell-nav img { filter: drop-shadow(0 2px 5px rgba(20,50,38,.12)); }
+
+.trawell-hero {
+  min-height: 410px;
+  padding-top: 7.5rem !important;
+  padding-bottom: 5.5rem !important;
+  background-color: #183c32;
+  background-image:
+    linear-gradient(112deg, rgba(10,34,27,.82) 0%, rgba(13,53,43,.68) 48%, rgba(13,43,37,.38) 100%),
+    url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2000&q=88');
+  background-size: cover;
+  background-position: center 48%;
+  position: relative;
+  isolation: isolate;
+}
+.trawell-hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 90px;
+  background: linear-gradient(transparent, rgba(10,34,27,.18));
+  z-index: -1;
+}
+.trawell-hero > .max-w-2xl { width: min(100%, 760px); }
+.trawell-hero [data-i18n="mastheadKicker"] {
+  border: 1px solid rgba(255,255,255,.28);
+  background: rgba(255,255,255,.10);
+  padding: 8px 14px;
+  border-radius: 999px;
+  letter-spacing: .18em;
+}
+.trawell-hero h1 {
+  font-size: clamp(2.25rem, 5.6vw, 4.25rem) !important;
+  line-height: 1.16;
+  letter-spacing: -.045em;
+  max-width: 780px;
+  margin-inline: auto;
+  text-wrap: balance;
+}
+.trawell-hero p {
+  font-size: clamp(.9rem, 1.4vw, 1.08rem) !important;
+  line-height: 1.9;
+  color: rgba(255,255,255,.88) !important;
+  max-width: 620px;
+}
+.trawell-hero .flex.items-center.bg-white {
+  padding: 7px;
+  border-radius: 18px;
+  box-shadow: 0 18px 55px rgba(0,0,0,.24);
+}
+.trawell-hero #hero-quick-input { min-height: 48px; font-size: 14px; }
+.trawell-hero #hero-quick-input::placeholder { font-weight: 500; }
+.trawell-hero .flex.items-center.bg-white button {
+  min-height: 46px;
+  padding-inline: 25px;
+  border-radius: 13px;
+  background: #d97757 !important;
+}
+
+.editorial-layout-grid {
+  max-width: 1160px;
+  gap: 2.25rem;
+  padding-top: 2.5rem;
+  padding-bottom: 4rem;
+}
+.trawell-card {
+  background: #fff;
+  border: 1px solid #e6eae3;
+  border-radius: 22px;
+  box-shadow: 0 12px 36px rgba(31,55,43,.055);
+  overflow: hidden;
+}
+#wizard-container { padding: clamp(20px, 4vw, 42px) !important; }
+#wizard-container > .text-center { margin-bottom: 2rem; }
+#wizard-container [data-i18n="wizardKicker"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #167a68 !important;
+  letter-spacing: .16em;
+}
+#wizard-container [data-i18n="wizardKicker"]::before {
+  content: '✦'; color: #d97757; font-size: 14px;
+}
+#wizard-container h2,
+#view-map h2,
+#view-favs h2 {
+  color: #19372e !important;
+  letter-spacing: -.035em;
+}
+#wizard-container > .grid.grid-cols-3 {
+  background: #f5f7f3;
+  border: 1px solid #e7ece5;
+  border-radius: 15px;
+  padding: 7px;
+  gap: 5px;
+  border-top: 1px solid #e7ece5;
+  border-bottom: 1px solid #e7ece5;
+}
+#wizard-container > .grid.grid-cols-3 button {
+  border: 0 !important;
+  border-radius: 10px;
+  padding: 12px 8px;
+}
+#wizard-container > .grid.grid-cols-3 button#step-tab-1,
+#wizard-container > .grid.grid-cols-3 button#step-tab-2,
+#wizard-container > .grid.grid-cols-3 button#step-tab-3 { background: transparent; }
+#wizard-container > .grid.grid-cols-3 button[style*="border-bottom"] { background: #fff; }
+
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+  border-radius: 12px !important;
+  border-color: #dce4dc !important;
+  background-color: #fbfcfa !important;
+  color: #20382f;
+  min-height: 44px;
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #278a74 !important;
+  box-shadow: 0 0 0 3px rgba(39,138,116,.12) !important;
+  outline: none !important;
+  background: #fff !important;
+}
+button { transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease; }
+button:not(:disabled):active { transform: translateY(1px); }
+button.bg-\[\#1CA3C8\],
+button[class*="bg-[#1CA3C8]"],
+.trawell-hero button { background-color: #167a68 !important; }
+button.bg-\[\#1CA3C8\]:hover,
+button[class*="bg-[#1CA3C8]"]:hover { background-color: #105d50 !important; }
+button[class*="border-slate-300"], button[class*="border-slate-200"] { border-radius: 10px; }
+
+#step-panel-1 h3, #step-panel-2 h3, #step-panel-3 h3 { color: #19372e; letter-spacing: -.02em; }
+#step-panel-1 > div > label,
+#step-panel-2 .text-\[11px\],
+#step-panel-3 .text-\[11px\] { color: #718078 !important; }
+#duration-presets > *, #interest-grid > *, #format-grid > * {
+  border-radius: 13px !important;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+#duration-presets > *:hover, #interest-grid > *:hover, #format-grid > *:hover {
+  border-color: #83b9a8 !important;
+  transform: translateY(-2px);
+}
+#days-display { color: #167a68 !important; }
+#world-map-wrap { border-radius: 18px; border: 1px solid #dce8df; }
+.trawell-map-ocean { background: linear-gradient(145deg,#d7eae5,#e7f0e8) !important; }
+.country-path { fill: #a9cbb6; stroke: #f8fbf8; }
+.country-path:hover { fill: #e4a17f; }
+.country-path.visited { fill: #167a68; }
+#view-favs > .trawell-card:first-child { padding: 30px !important; }
+#view-favs > .trawell-card:first-child [data-i18n="favTitle"] { margin-top: 7px; }
+
+/* Consistent focus and accessible motion */
+:focus-visible { outline: 3px solid rgba(217,119,87,.55) !important; outline-offset: 3px; }
+@media (max-width: 767px) {
+  .trawell-hero { min-height: 390px; padding-top: 6.5rem !important; padding-bottom: 3.5rem !important; background-position: 58% center; }
+  .trawell-hero h1 { font-size: clamp(2rem, 9vw, 3rem) !important; }
+  .trawell-hero .flex.items-center.bg-white { border-radius: 16px; flex-wrap: nowrap; }
+  .trawell-hero #hero-quick-input { min-width: 0; font-size: 12px; }
+  .trawell-hero .flex.items-center.bg-white button { padding-inline: 14px; font-size: 10px; }
+  .editorial-layout-grid { padding-top: 1.25rem; padding-bottom: 2rem; gap: 1.25rem; }
+  .trawell-card { border-radius: 17px; }
+  #wizard-container { padding: 19px !important; }
+  #wizard-container > .grid.grid-cols-3 button { padding: 9px 3px; }
+  #wizard-container > .grid.grid-cols-3 button div:last-child { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+</style>
 </head>
 <body>
 
@@ -617,23 +832,7 @@
         </button>
       </div>
 
-      <!-- WIDGET 2: CLOUD SYNC & BACKUP -->
-      <div id="widget-cloud-sync" class="hidden trawell-card p-5 space-y-3">
-        <div class="trawell-section-title" data-i18n="widgetCloudTitle">CLOUD SYNC • სინქრონიზაცია</div>
-
-        <div id="sb-cloud-box" onclick="openAuthModal()" class="cursor-pointer bg-slate-50 hover:bg-[#F0FAFD] border border-slate-200 p-3 text-center space-y-1 transition">
-          <div id="sb-cloud-status" class="text-xs font-extrabold text-slate-700" data-i18n="syncGuestHint">ლოკალური რეჟიმი • შედი ანგარიშზე</div>
-          <div id="sb-cloud-sub" class="text-[11px] text-slate-400" data-i18n="syncGuestSub">მონაცემების ღრუბლოვან ბაზაში შესანახად</div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportBackup()" class="py-2 border border-slate-300 hover:border-[#1CA3C8] text-slate-700 text-[11px] font-extrabold uppercase tracking-wider transition" data-i18n="btnExport">⬇️ ასლი (JSON)</button>
-          <label class="cursor-pointer py-2 border border-slate-300 hover:border-[#1CA3C8] text-slate-700 text-[11px] font-extrabold uppercase tracking-wider text-center transition">
-            <span data-i18n="btnImport">⬆️ აღდგენა</span>
-            <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
-          </label>
-        </div>
-      </div>
+      <!-- Cloud sync runs automatically in the background for signed-in users. -->
 
       <!-- WIDGET 3: SAVED TOURS MINI LIST -->
       <div id="widget-saved-tours" class="hidden trawell-card p-5 space-y-3.5">
@@ -823,15 +1022,10 @@
             </button>
           </div>
 
-          <div class="pt-2 border-t border-[#1CA3C8]/20 flex items-center justify-between text-xs">
-            <span class="font-extrabold text-[#0D9488]" id="cloud-sync-status">სინქრონიზებულია ✓</span>
-            <span id="cloud-last-sync" class="text-slate-500 font-semibold"></span>
-          </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="forceCloudSync()" class="py-2.5 bg-[#1CA3C8] hover:bg-[#1384A3] text-white font-extrabold text-xs uppercase tracking-wider transition" data-i18n="btnSyncNow">🔄 სინქრონიზაცია</button>
-          <button onclick="handleSignOut()" class="py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs uppercase tracking-wider transition" data-i18n="btnSignOut">🚪 გასვლა</button>
+        <div class="flex justify-end">
+          <button onclick="handleSignOut()" class="w-full sm:w-auto px-5 py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs uppercase tracking-wider transition" data-i18n="btnSignOut">🚪 გასვლა</button>
         </div>
       </div>
     </div>
@@ -841,7 +1035,7 @@
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white border border-slate-200 max-w-lg w-full p-6 space-y-4 shadow-2xl my-auto">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <h3 class="text-sm font-extrabold uppercase tracking-widest text-slate-800" data-i18n="modalSettingsTitle">⚙️ აპლიკაცია, AI და Cloud ბაზა</h3>
+        <h3 class="text-sm font-extrabold uppercase tracking-widest text-slate-800" data-i18n="modalSettingsTitle">⚙️ აპლიკაცია და მონაცემები</h3>
         <button onclick="closeSettingsModal()" class="w-7 h-7 bg-slate-50 border border-slate-200 font-bold text-slate-600">✕</button>
       </div>
 
@@ -858,6 +1052,24 @@
             გახსენით საიტი Google Chrome-ში და დააჭირეთ ქვედა ღილაკს (ან Chrome მენიუში: Install app), რომ გაიხსნას სრულ ეკრანზე ბრაუზერის ზოლის გარეშე.
           </p>
           <button id="btn-trigger-install" onclick="triggerPwaInstall()" class="hidden w-full py-2.5 bg-[#1CA3C8] hover:bg-[#1384A3] text-white font-extrabold text-xs uppercase tracking-wider transition" data-i18n="btnInstallNow">⬇️ აპლიკაციის დაინსტალირება ახლავე</button>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-lg">🗂️</span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-800" data-i18n="backupSettingsTitle">მონაცემების სარეზერვო ასლი</div>
+              <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="backupSettingsDesc">შეინახე შენი მონაცემების ასლი ან აღადგინე ადრე შენახული ფაილიდან.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="exportBackup()" class="py-2.5 px-3 bg-slate-900 hover:bg-slate-700 text-white rounded-lg font-extrabold text-xs transition" data-i18n="btnExport">⬇️ ასლის ჩამოტვირთვა</button>
+            <label class="cursor-pointer py-2.5 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-extrabold text-xs text-center transition">
+              <span data-i18n="btnImport">⬆️ ასლიდან აღდგენა</span>
+              <input type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)" />
+            </label>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-relaxed" data-i18n="backupSettingsNote">სარეზერვო ფაილი შეინახე უსაფრთხო ადგილას. აღდგენისას არსებული ლოკალური მონაცემები შეიძლება ჩანაცვლდეს.</p>
         </div>
 
         <div class="bg-teal-50 border border-teal-200 p-3.5 space-y-2">
@@ -1536,8 +1748,8 @@ const I18N = {
     widgetCloudTitle: "CLOUD SYNC • სინქრონიზაცია",
     syncGuestHint: "ლოკალური რეჟიმი • შედი ანგარიშზე",
     syncGuestSub: "მონაცემების ღრუბლოვან ბაზაში შესანახად",
-    btnExport: "⬇️ ასლი (JSON)",
-    btnImport: "⬆️ აღდგენა",
+    btnExport: "⬇️ ასლის ჩამოტვირთვა",
+    btnImport: "⬆️ ასლიდან აღდგენა",
     widgetRecentTitle: "SAVED TOURS • შენახული",
     widgetDealsTitle: "FLIGHT DEALS • იაფი ფრენები",
     btnFlightSearch: "ძებნა",
@@ -1560,7 +1772,10 @@ const I18N = {
 visaDisclaimer: "⚠️ შესვლის წესები იცვლება. გამგზავრებამდე გადაამოწმეთ საელჩოს ან საგარეო უწყების ოფიციალურ საიტზე.",
     btnSyncNow: "🔄 სინქრონიზაცია",
     btnSignOut: "🚪 გასვლა",
-    modalSettingsTitle: "⚙️ აპლიკაცია, AI და Cloud ბაზა",
+    modalSettingsTitle: "⚙️ აპლიკაცია და მონაცემები",
+    backupSettingsTitle: "მონაცემების სარეზერვო ასლი",
+    backupSettingsDesc: "შეინახე შენი მონაცემების ასლი ან აღადგინე ადრე შენახული ფაილიდან.",
+    backupSettingsNote: "სარეზერვო ფაილი შეინახე უსაფრთხო ადგილას. აღდგენისას არსებული ლოკალური მონაცემები შეიძლება ჩანაცვლდეს.",
     stabGeneral: "📲 აპლიკაცია და AI",
     stabCloud: "☁️ Cloud ბაზა (Firebase)",
     pwaBoxTitle: "ტელეფონის ეკრანზე აპლიკაციად დაყენება",
@@ -1660,8 +1875,8 @@ visaDisclaimer: "⚠️ შესვლის წესები იცვლე
     widgetCloudTitle: "CLOUD SYNC • DATABASE",
     syncGuestHint: "Local Mode • Sign in to sync",
     syncGuestSub: "Save your map & stories to the cloud",
-    btnExport: "⬇️ Backup",
-    btnImport: "⬆️ Restore",
+    btnExport: "⬇️ Download backup",
+    btnImport: "⬆️ Restore backup",
     widgetRecentTitle: "SAVED TOURS • ARCHIVE",
     widgetDealsTitle: "FLIGHT DEALS • PROMOS",
     btnFlightSearch: "Search",
@@ -1684,7 +1899,10 @@ visaDisclaimer: "⚠️ შესვლის წესები იცვლე
 visaDisclaimer: "⚠️ Entry rules change. Verify with the embassy or foreign ministry website before you travel.",
     btnSyncNow: "🔄 Sync Now",
     btnSignOut: "🚪 Sign Out",
-    modalSettingsTitle: "⚙️ App, AI & Cloud Database",
+    modalSettingsTitle: "⚙️ App & Data Settings",
+    backupSettingsTitle: "Data backup & restore",
+    backupSettingsDesc: "Download a copy of your data or restore it from a previously saved file.",
+    backupSettingsNote: "Keep your backup file somewhere safe. Restoring may replace existing local data.",
     stabGeneral: "📲 App & AI Key",
     stabCloud: "☁️ Cloud DB (Firebase)",
     pwaBoxTitle: "Install as Standalone Phone App",
@@ -1886,17 +2104,14 @@ window.updateAuthUI = function() {
   const hasFb = !!window.fbRuntime?.auth;
   const dot = document.getElementById('auth-status-dot');
   const label = document.getElementById('header-auth-label');
-  const sbStatus = document.getElementById('sb-cloud-status');
-  const sbSub = document.getElementById('sb-cloud-sub');
+  // Cloud sync is intentionally invisible; account data syncs in the background.
 
   const bannerBtn = document.getElementById('btn-change-banner');
   const aboutWidget = document.getElementById('widget-about-me');
-  const cloudWidget = document.getElementById('widget-cloud-sync');
   const savedWidget = document.getElementById('widget-saved-tours');
 
   if (bannerBtn) bannerBtn.classList.toggle('hidden', !isAuthed);
   if (aboutWidget) aboutWidget.classList.remove('hidden');
-  if (cloudWidget) cloudWidget.classList.toggle('hidden', !isAuthed);
   if (savedWidget) savedWidget.classList.toggle('hidden', !isAuthed);
 
   document.getElementById('firebase-missing-alert').classList.toggle('hidden', hasFb);
@@ -1909,8 +2124,6 @@ window.updateAuthUI = function() {
     const displayName = (window.state.profile && window.state.profile.name) || user.displayName || user.email?.split('@')[0] || 'User';
     dot.className = 'w-2 h-2 rounded-full bg-[#2F6F4E] shrink-0';
     label.textContent = displayName;
-    if (sbStatus) sbStatus.textContent = '☁️ ' + (user.email || displayName);
-    if (sbSub) sbSub.textContent = window.state.lang === 'ka' ? 'სინქრონიზებულია Cloud ბაზაში ✓' : 'Synced with Cloud DB ✓';
 
     document.getElementById('logged-user-name').textContent = displayName;
     document.getElementById('logged-user-email').textContent = user.email || '';
@@ -1918,8 +2131,6 @@ window.updateAuthUI = function() {
   } else {
     dot.className = 'w-2 h-2 rounded-full bg-stone-400 shrink-0';
     label.textContent = I18N[window.state.lang].btnSignIn;
-    if (sbStatus) sbStatus.textContent = I18N[window.state.lang].syncGuestHint;
-    if (sbSub) sbSub.textContent = I18N[window.state.lang].syncGuestSub;
   }
 };
 
