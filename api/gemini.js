@@ -4,7 +4,7 @@
 // protection across instances, add a shared rate-limit store (e.g. Upstash Redis).
 const MODELS = process.env.GEMINI_MODEL
   ? [process.env.GEMINI_MODEL]
-  : ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  : ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 const MAX_PROMPT = 12000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 12;
@@ -32,10 +32,20 @@ function allowRequest(ip, now = Date.now()) {
   return true;
 }
 
-async function callModel(model, key, prompt, temp, grounded, timeoutMs) {
-  const generationConfig = grounded
-    ? { temperature: temp, maxOutputTokens: 16384, thinkingConfig: { thinkingBudget: 0 } }
-    : { temperature: temp, maxOutputTokens: 16384, responseMimeType: 'application/json', thinkingConfig: { thinkingBudget: 0 } };
+// level 0 = full config, 1 = without thinking/token settings, 2 = temperature only.
+// Lower levels are used automatically if a model rejects a setting with HTTP 400.
+function buildConfig(temp, grounded, level) {
+  const cfg = { temperature: temp };
+  if (!grounded && level < 2) cfg.responseMimeType = 'application/json';
+  if (level === 0) {
+    cfg.maxOutputTokens = 16384;
+    cfg.thinkingConfig = { thinkingBudget: 0 };
+  }
+  return cfg;
+}
+
+async function callModel(model, key, prompt, temp, grounded, timeoutMs, level = 0) {
+  const generationConfig = buildConfig(temp, grounded, level);
   const body = { contents: [{ parts: [{ text: prompt }] }], generationConfig };
   if (grounded) body.tools = [{ google_search: {} }];
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -75,6 +85,19 @@ async function diagnose(req, res) {
       if (!r.ok) t.error = String((data.error && data.error.message) || '').slice(0, 250);
     } catch (e) { t.error = String((e && e.message) || e).slice(0, 150); }
     out.tests.push(t);
+  }
+  out.plain_tests = [];
+  for (const model of MODELS.slice(0, 2)) {
+    for (let level = 0; level <= 2; level++) {
+      const t = { model, level };
+      try {
+        const { r, data } = await callModel(model, key, 'Reply ONLY with JSON {"ok":true}', 0.1, false, 12000, level);
+        t.http = r.status;
+        if (!r.ok) t.error = String((data.error && data.error.message) || '').slice(0, 250);
+      } catch (e) { t.error = String((e && e.message) || e).slice(0, 150); }
+      out.plain_tests.push(t);
+      if (t.http === 200) break;
+    }
   }
   return res.status(200).json(out);
 }
@@ -132,7 +155,12 @@ module.exports = async function handler(req, res) {
         } catch (e) { out = null; groundingError = String((e && e.message) || e).slice(0, 120); }
       }
       if (!out || !out.r.ok) {
-        out = await callModel(model, key, prompt, temp, false, Math.min(20_000, remaining() - 2_000));
+        for (let level = 0; level <= 2; level++) {
+          if (remaining() < 3_000) break;
+          out = await callModel(model, key, prompt, temp, false, Math.min(20_000, remaining() - 2_000), level);
+          if (out.r.status !== 400) break;
+          console.error(`[gemini] ${model} rejected config level ${level}:`, (out.data && out.data.error && out.data.error.message) || '');
+        }
         usedGrounding = false;
       }
       const { r, data } = out;
@@ -155,7 +183,7 @@ module.exports = async function handler(req, res) {
         data._checkedAt = new Date().toISOString();
         return res.status(200).json(data);
       }
-      lastErr = (data && data.error && data.error.message) || `HTTP ${r.status}`;
+      lastErr = `${model}: ${(data && data.error && data.error.message) || 'HTTP ' + r.status}`;
       if ([400, 401, 403].includes(r.status)) break;
     } catch (error) {
       lastErr = String(error.message || error);
