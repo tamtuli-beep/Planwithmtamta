@@ -14,7 +14,14 @@
     })();
   </script>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Planwithmtamta — მარშრუტის დამგეგმავი, 195 ქვეყნის ინტერაქტიული რუკა, ვიზის წესები და იაფი ფრენები ერთ აპში." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Planwithmtamta — დაგეგმე, იმოგზაურე, დაიპყარი მსოფლიო!" />
+<meta property="og:description" content="დაგეგმე მარშრუტი, მონიშნე ქვეყნები რუკაზე და იპოვე იაფი ფრენები." />
+<meta property="og:url" content="https://planwithmtamta.vercel.app/" />
+<meta property="og:locale" content="ka_GE" />
+<meta name="twitter:card" content="summary" />
   <meta name="theme-color" content="#1CA3C8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -475,6 +482,7 @@
             <div id="visa-policy-pair" class="text-[11px] font-bold text-slate-500"></div>
             <p id="visa-policy-summary" class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed"></p>
             <div id="visa-policy-details" class="text-xs text-slate-600 leading-relaxed"></div>
+<p class="text-[11px] text-orange-700 leading-snug" data-i18n="visaDisclaimer">⚠️ შესვლის წესები იცვლება. გამგზავრებამდე გადაამოწმეთ საელჩოს ან საგარეო უწყების ოფიციალურ საიტზე.</p>
           </div>
 
           <!-- 2. PRACTICAL TRAVEL RECOMMENDATIONS & PACKING TIPS (DIRECTLY AFTER VISA INFO) -->
@@ -734,7 +742,7 @@
         </div>
       </div>
     </div>
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-right text-[10px] text-slate-400 font-mono">Build v36 • Verified Real &amp; Domestic Flights Only</div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-4 text-center text-[11px] text-slate-400 leading-snug" data-i18n="footerDisclaimer">ინფორმაცია საორიენტაციოა და AI-ის დახმარებით მზადდება. ვიზის, ნებართვების, ფასებისა და რეისების დეტალები აუცილებლად გადაამოწმეთ ოფიციალურ წყაროებზე.</div>
 </footer>
 
   <!-- ==================== AUTHENTICATION & ACCOUNT MODAL ==================== -->
@@ -845,7 +853,7 @@
           </div>
         </div>
 
-        <label class="flex items-center gap-2.5 p-3 bg-slate-50 border border-slate-200 cursor-pointer text-xs font-bold text-slate-700">
+        <label class="hidden flex items-center gap-2.5 p-3 bg-slate-50 border border-slate-200 cursor-pointer text-xs font-bold text-slate-700">
           <input id="chk-sync-apikey" type="checkbox" onchange="toggleSyncApiKey()" class="text-[#1CA3C8]" />
           <span data-i18n="syncApiKeyLabel">Gemini API გასაღების სინქრონიზაცია ჩემს ანგარიშზე</span>
         </label>
@@ -868,7 +876,7 @@
 
       <div class="grid grid-cols-2 border border-slate-200 bg-slate-50 p-1">
         <button id="stab-general" onclick="switchSettingsTab('general')" class="py-2 text-xs font-extrabold uppercase tracking-wider bg-white text-slate-800 shadow-xs transition" data-i18n="stabGeneral">📲 აპლიკაცია და AI</button>
-        <button id="stab-cloud" onclick="switchSettingsTab('cloud')" class="py-2 text-xs font-bold uppercase tracking-wider text-slate-500 transition" data-i18n="stabCloud">☁️ Cloud ბაზა (Firebase)</button>
+        <button id="stab-cloud" onclick="switchSettingsTab('cloud')" class="hidden py-2 text-xs font-bold uppercase tracking-wider text-slate-500 transition" data-i18n="stabCloud">☁️ Cloud ბაზა (Firebase)</button>
       </div>
 
       <!-- TAB 1: PWA + Public AI Mode -->
@@ -892,7 +900,7 @@
           <div id="ai-server-test-result" class="hidden text-[11px] font-semibold p-2 border"></div>
         </div>
 
-        <details class="border border-slate-200 bg-slate-50/60 p-3">
+        <details class="hidden border border-slate-200 bg-slate-50/60 p-3">
           <summary class="cursor-pointer text-[11px] font-extrabold uppercase tracking-wider text-slate-500 select-none" data-i18n="optionalKeySummary">
             დამატებითი: პირადი სარეზერვო API Key (არასავალდებულო)
           </summary>
@@ -1095,7 +1103,7 @@ window.fbRuntime = {
         localStorage.setItem(uidPrefix + 'visited', JSON.stringify(remoteVisited));
         localStorage.setItem(uidPrefix + 'profile', JSON.stringify(remoteProfile));
 
-        if (remote.syncApiKey && remote.geminiApiKey) {
+        if (false) {
           window.state.apiKey = remote.geminiApiKey;
           localStorage.setItem(uidPrefix + 'api_key', remote.geminiApiKey);
         }
@@ -1174,7 +1182,7 @@ window.fbRuntime = {
           window.loadProfileUI();
           window.updateAuthUI();
         }
-        if (d.syncApiKey && d.geminiApiKey) {
+        if (false) {
           window.state.apiKey = d.geminiApiKey;
           localStorage.setItem(uidPrefix + 'api_key', d.geminiApiKey);
         }
@@ -1222,8 +1230,8 @@ window.fbRuntime = {
         email: this.user.email || '',
         visited: window.state.visited || [],
         profile: window.state.profile || {},
-        syncApiKey: !!window.state.syncApiKey,
-        geminiApiKey: window.state.syncApiKey ? (window.state.apiKey || '') : '',
+        syncApiKey: false,
+ geminiApiKey: '',
         updatedAt: new Date().toISOString()
       };
 
@@ -1468,7 +1476,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=38').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=40').catch(() => {});
   });
 }
 
@@ -1600,7 +1608,9 @@ const I18N = {
     btnRegisterSubmit: "ანგარიშის შექმნა",
     orDivider: "ან",
     btnGoogleSignIn: "Google-ით შესვლა",
-    syncApiKeyLabel: "Gemini API გასაღების სინქრონიზაცია ჩემს ანგარიშზე",
+    footerDisclaimer: "ინფორმაცია საორიენტაციოა და AI-ის დახმარებით მზადდება. ვიზის, ნებართვების, ფასებისა და რეისების დეტალები აუცილებლად გადაამოწმეთ ოფიციალურ წყაროებზე.",
+visaDisclaimer: "⚠️ შესვლის წესები იცვლება. გამგზავრებამდე გადაამოწმეთ საელჩოს ან საგარეო უწყების ოფიციალურ საიტზე.",
+syncApiKeyLabel: "Gemini API გასაღების სინქრონიზაცია ჩემს ანგარიშზე",
     btnSyncNow: "🔄 სინქრონიზაცია",
     btnSignOut: "🚪 გასვლა",
     modalSettingsTitle: "⚙️ აპლიკაცია, AI და Cloud ბაზა",
@@ -1723,7 +1733,9 @@ const I18N = {
     btnRegisterSubmit: "Create Account",
     orDivider: "OR",
     btnGoogleSignIn: "Continue with Google",
-    syncApiKeyLabel: "Sync Gemini API Key to my account",
+    footerDisclaimer: "Information is indicative and AI-assisted. Always verify visa, permit, price and flight details with official sources.",
+visaDisclaimer: "⚠️ Entry rules change. Verify with the embassy or foreign ministry website before you travel.",
+syncApiKeyLabel: "Sync Gemini API Key to my account",
     btnSyncNow: "🔄 Sync Now",
     btnSignOut: "🚪 Sign Out",
     modalSettingsTitle: "⚙️ App, AI & Cloud Database",
@@ -2318,7 +2330,20 @@ async function testAiServer() {
   }
 }
 
+function renderSources(el, obj) {
+  if (!el || !obj) return;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const src = (obj._sources || []).filter((x) => /^https:\/\//.test(x.uri || '')).slice(0, 3);
+  const d = document.createElement('div');
+  d.className = 'mt-2 text-[11px] text-slate-400';
+  d.innerHTML = (window.state.lang === 'ka' ? '🕒 შემოწმდა: ' : '🕒 Checked: ') + esc(obj._checked || '') +
+    (src.length ? ' • ' + src.map((x) => `<a class="underline" target="_blank" rel="noopener noreferrer" href="${esc(x.uri)}">${esc(x.title || 'source')}</a>`).join(' · ') : '');
+  el.appendChild(d);
+}
+
 async function callGeminiProxy(prompt, temperature = 0.65) {
+  // ყოველთვის ვაძლევთ დღევანდელ თარიღს და ვთხოვთ ცოცხალ, ოფიციალურ წყაროებს
+  prompt = `[Today's date: ${new Date().toISOString().slice(0, 10)}. Use current information from web search and prefer official sources (government, embassy, airline, airport). Prices are approximate: label them as such unless a source states them. If you cannot verify something, say so instead of guessing.]\n\n` + prompt;
   if ((window.location.protocol === 'content:' || window.location.protocol === 'file:') && !window.state.apiKey) {
     throw new Error(
       window.state.lang === 'ka'
@@ -2853,11 +2878,14 @@ Return ONLY valid JSON:
     let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
     const parsed = JSON.parse(raw);
-    p.visa_policy = parsed;
+    parsed._sources = data._sources || [];
+parsed._checked = new Date().toISOString().slice(0, 10);
+p.visa_policy = parsed;
     if (window.state.currentPlan === p) {
       if (badgeEl) badgeEl.textContent = parsed.status_badge || '';
       if (sumEl) sumEl.textContent = parsed.summary || '';
       if (detEl) detEl.textContent = parsed.requirements ? `📋 ${parsed.requirements}` : '';
+renderSources(detEl, parsed);
       autoUpdateSavedFavorite();
     }
   } catch (err) {
