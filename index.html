@@ -1,18 +1,6 @@
 <!DOCTYPE html>
 <html lang="ka">
 <head>
-  <script>
-    (async function cleanOldCachesOnly() {
-      if ('caches' in window) {
-        const names = await caches.keys();
-        for (const name of names) {
-          if (name !== 'planwithmtamta-public-v39') {
-            await caches.delete(name);
-          }
-        }
-      }
-    })();
-  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
 <meta name="description" content="Planwithmtamta — მარშრუტის დამგეგმავი, 195 ქვეყნის ინტერაქტიული რუკა, ვიზის წესები და იაფი ფრენები ერთ აპში." />
@@ -841,11 +829,6 @@
           </div>
         </div>
 
-        <label class="hidden flex items-center gap-2.5 p-3 bg-slate-50 border border-slate-200 cursor-pointer text-xs font-bold text-slate-700">
-          <input id="chk-sync-apikey" type="checkbox" onchange="toggleSyncApiKey()" class="text-[#1CA3C8]" />
-          <span data-i18n="syncApiKeyLabel">Gemini API გასაღების სინქრონიზაცია ჩემს ანგარიშზე</span>
-        </label>
-
         <div class="grid grid-cols-2 gap-2">
           <button onclick="forceCloudSync()" class="py-2.5 bg-[#1CA3C8] hover:bg-[#1384A3] text-white font-extrabold text-xs uppercase tracking-wider transition" data-i18n="btnSyncNow">🔄 სინქრონიზაცია</button>
           <button onclick="handleSignOut()" class="py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs uppercase tracking-wider transition" data-i18n="btnSignOut">🚪 გასვლა</button>
@@ -887,16 +870,6 @@
           </button>
           <div id="ai-server-test-result" class="hidden text-[11px] font-semibold p-2 border"></div>
         </div>
-
-        <details class="hidden border border-slate-200 bg-slate-50/60 p-3">
-          <summary class="cursor-pointer text-[11px] font-extrabold uppercase tracking-wider text-slate-500 select-none" data-i18n="optionalKeySummary">
-            დამატებითი: პირადი სარეზერვო API Key (არასავალდებულო)
-          </summary>
-          <div class="pt-3 space-y-2">
-            <input id="input-api-key" type="password" class="w-full px-3 py-2 border border-slate-300 bg-white text-xs font-mono focus:border-[#1CA3C8] focus:outline-none" placeholder="AIzaSy..." />
-            <button onclick="saveApiKey()" class="w-full py-2 bg-[#1CA3C8] hover:bg-[#1384A3] text-white font-extrabold text-[11px] uppercase tracking-widest transition" data-i18n="btnSaveKey">შენახვა</button>
-          </div>
-        </details>
       </div>
 
       <!-- TAB 2: Firebase Cloud Config -->
@@ -906,7 +879,7 @@
           <ol class="list-decimal pl-4 space-y-1 text-[11px]">
             <li data-i18n="fbStep1">შედით <strong>console.firebase.google.com</strong>-ზე და შექმენით პროექტი.</li>
             <li data-i18n="fbStep2"><strong>Authentication → Sign-in method</strong>: ჩართეთ <strong>Email/Password</strong> და <strong>Google</strong>.</li>
-            <li data-i18n="fbStep3"><strong>Firestore Database → Create database</strong> (აირჩიეთ Start in test mode).</li>
+            <li data-i18n="fbStep3"><strong>Firestore Database → Create database</strong> (აირჩიეთ Production mode; შემდეგ გამოაქვეყნეთ პროექტის firestore.rules ფაილი).</li>
             <li data-i18n="fbStep4"><strong>Project Settings → Your apps → Web (&lt;/&gt;)</strong>: დააკოპირეთ <code>firebaseConfig</code> ობიექტი და ჩასვით ქვემოთ.</li>
           </ol>
         </div>
@@ -1091,11 +1064,6 @@ window.fbRuntime = {
         localStorage.setItem(uidPrefix + 'visited', JSON.stringify(remoteVisited));
         localStorage.setItem(uidPrefix + 'profile', JSON.stringify(remoteProfile));
 
-        if (false) {
-          window.state.apiKey = remote.geminiApiKey;
-          localStorage.setItem(uidPrefix + 'api_key', remote.geminiApiKey);
-        }
-        window.state.syncApiKey = !!remote.syncApiKey;
       } else {
         // Brand new user account: initialize strictly from THIS user's auth info (never inherit another local user's photo/data)
         const initialProfile = {
@@ -1114,8 +1082,6 @@ window.fbRuntime = {
           email: user.email || '',
           visited: [],
           profile: initialProfile,
-          syncApiKey: false,
-          geminiApiKey: '',
           updatedAt: new Date().toISOString()
         });
       }
@@ -1170,10 +1136,6 @@ window.fbRuntime = {
           window.loadProfileUI();
           window.updateAuthUI();
         }
-        if (false) {
-          window.state.apiKey = d.geminiApiKey;
-          localStorage.setItem(uidPrefix + 'api_key', d.geminiApiKey);
-        }
         window.updateCounters();
         window.updateMapColors();
         window.renderCountryCatalog();
@@ -1218,8 +1180,6 @@ window.fbRuntime = {
         email: this.user.email || '',
         visited: window.state.visited || [],
         profile: window.state.profile || {},
-        syncApiKey: false,
- geminiApiKey: '',
         updatedAt: new Date().toISOString()
       };
 
@@ -1464,7 +1424,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=40').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=41').catch(() => {});
   });
 }
 
@@ -1598,7 +1558,6 @@ const I18N = {
     btnGoogleSignIn: "Google-ით შესვლა",
     footerDisclaimer: "ინფორმაცია საორიენტაციოა და AI-ის დახმარებით მზადდება. ვიზის, ნებართვების, ფასებისა და რეისების დეტალები აუცილებლად გადაამოწმეთ ოფიციალურ წყაროებზე.",
 visaDisclaimer: "⚠️ შესვლის წესები იცვლება. გამგზავრებამდე გადაამოწმეთ საელჩოს ან საგარეო უწყების ოფიციალურ საიტზე.",
-syncApiKeyLabel: "Gemini API გასაღების სინქრონიზაცია ჩემს ანგარიშზე",
     btnSyncNow: "🔄 სინქრონიზაცია",
     btnSignOut: "🚪 გასვლა",
     modalSettingsTitle: "⚙️ აპლიკაცია, AI და Cloud ბაზა",
@@ -1616,7 +1575,7 @@ syncApiKeyLabel: "Gemini API გასაღების სინქრონ�
     fbGuideTitle: "როგორ მივაბათ უფასო Firebase ბაზა (2 წუთში):",
     fbStep1: "შედით console.firebase.google.com-ზე და შექმენით პროექტი.",
     fbStep2: "Authentication → Sign-in method: ჩართეთ Email/Password და Google.",
-    fbStep3: "Firestore Database → Create database (აირჩიეთ Start in test mode).",
+    fbStep3: "Firestore Database → Create database (აირჩიეთ Production mode; შემდეგ გამოაქვეყნეთ პროექტის firestore.rules ფაილი).",
     fbStep4: "Project Settings → Your apps → Web (</>): დააკოპირეთ firebaseConfig ობიექტი და ჩასვით ქვემოთ.",
     fbConfigLabel: "Firebase Config (JSON ან JS ობიექტი):",
     btnSaveFirebase: "☁️ ბაზის მიბმა",
@@ -1723,7 +1682,6 @@ syncApiKeyLabel: "Gemini API გასაღების სინქრონ�
     btnGoogleSignIn: "Continue with Google",
     footerDisclaimer: "Information is indicative and AI-assisted. Always verify visa, permit, price and flight details with official sources.",
 visaDisclaimer: "⚠️ Entry rules change. Verify with the embassy or foreign ministry website before you travel.",
-syncApiKeyLabel: "Sync Gemini API Key to my account",
     btnSyncNow: "🔄 Sync Now",
     btnSignOut: "🚪 Sign Out",
     modalSettingsTitle: "⚙️ App, AI & Cloud Database",
@@ -1741,7 +1699,7 @@ syncApiKeyLabel: "Sync Gemini API Key to my account",
     fbGuideTitle: "How to connect a free Firebase database (2 mins):",
     fbStep1: "Go to console.firebase.google.com and create a project.",
     fbStep2: "Authentication → Sign-in method: enable Email/Password and Google.",
-    fbStep3: "Firestore Database → Create database (choose Start in test mode).",
+    fbStep3: "Firestore Database → Create database (choose Production mode, then publish the included firestore.rules file).",
     fbStep4: "Project Settings → Your apps → Web (</>): copy the firebaseConfig object and paste below.",
     fbConfigLabel: "Firebase Config (JSON or JS object):",
     btnSaveFirebase: "☁️ Connect DB",
@@ -1769,8 +1727,6 @@ window.state = {
   visited: JSON.parse(localStorage.getItem('vs_guest_visited') || '[]'),
   favorites: JSON.parse(localStorage.getItem('vs_guest_favorites') || '[]'),
   profile: Object.assign({ name: '', motto: '', citizenship: '268', avatar: '', banner: '' }, JSON.parse(localStorage.getItem('vs_guest_profile') || '{}')),
-  apiKey: localStorage.getItem('vs_api_key') || '',
-  syncApiKey: localStorage.getItem('vs_sync_apikey') === 'true',
   currentPlan: null,
   planLang: 'ka',
   onlyVisitedFilter: false
@@ -1959,7 +1915,6 @@ window.updateAuthUI = function() {
     document.getElementById('logged-user-name').textContent = displayName;
     document.getElementById('logged-user-email').textContent = user.email || '';
     document.getElementById('user-initials').textContent = displayName.charAt(0).toUpperCase();
-    document.getElementById('chk-sync-apikey').checked = !!window.state.syncApiKey;
   } else {
     dot.className = 'w-2 h-2 rounded-full bg-stone-400 shrink-0';
     label.textContent = I18N[window.state.lang].btnSignIn;
@@ -2006,15 +1961,8 @@ function switchAuthTab(mode) {
     : I18N[window.state.lang].btnLoginSubmit;
 }
 
-function toggleSyncApiKey() {
-  window.state.syncApiKey = document.getElementById('chk-sync-apikey').checked;
-  localStorage.setItem('vs_sync_apikey', String(window.state.syncApiKey));
-  if (window.fbRuntime?.user) window.fbRuntime.pushUserCore();
-}
-
 // ==================== SETTINGS MODAL ====================
 function openSettingsModal(tab = 'general') {
-  document.getElementById('input-api-key').value = window.state.apiKey || '';
   document.getElementById('input-firebase-config').value = localStorage.getItem('vs_firebase_config') || '';
   switchSettingsTab(tab);
   document.getElementById('settings-modal').classList.remove('hidden');
@@ -2031,18 +1979,6 @@ function switchSettingsTab(tab) {
   document.getElementById('stab-cloud').className = tab === 'cloud'
     ? 'py-2 text-xs font-extrabold uppercase tracking-wider bg-white text-[#1C1917] shadow-xs transition'
     : 'py-2 text-xs font-bold uppercase tracking-wider text-stone-500 transition';
-}
-
-function saveApiKey() {
-  window.state.apiKey = document.getElementById('input-api-key').value.trim();
-  localStorage.setItem('vs_api_key', window.state.apiKey);
-  if (window.fbRuntime?.user) {
-    window.state.syncApiKey = !!window.state.apiKey;
-    localStorage.setItem('vs_sync_apikey', String(window.state.syncApiKey));
-    window.fbRuntime.pushUserCore();
-  }
-  closeSettingsModal();
-  showToast(window.state.lang === 'ka' ? 'API გასაღები შენახულია!' : 'API Key saved!');
 }
 
 async function saveFirebaseConfig() {
@@ -2092,8 +2028,8 @@ async function downloadPreconfiguredHtml() {
       docHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
     }
     docHtml = docHtml.replace(
-      'const BAKED_FIREBASE_CONFIG = null;',
-      'const BAKED_FIREBASE_CONFIG = ' + JSON.stringify(parsed) + ';'
+      /const BAKED_FIREBASE_CONFIG = \{[\s\S]*?\n\};/,
+      'const BAKED_FIREBASE_CONFIG = ' + JSON.stringify(parsed, null, 2) + ';'
     );
     const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
     const a = document.createElement('a');
@@ -2330,54 +2266,11 @@ function renderSources(el, obj) {
 }
 
 async function callGeminiProxy(prompt, temperature = 0.65) {
-  // ყოველთვის ვაძლევთ დღევანდელ თარიღს და ვთხოვთ ცოცხალ, ოფიციალურ წყაროებს
+  // The Gemini key is kept on the server. Never send it to or store it in the browser.
   prompt = `[Today's date: ${new Date().toISOString().slice(0, 10)}. Use current information from web search and prefer official sources (government, embassy, airline, airport). Prices are approximate: label them as such unless a source states them. If you cannot verify something, say so instead of guessing.]\n\n` + prompt;
-  if ((window.location.protocol === 'content:' || window.location.protocol === 'file:') && !window.state.apiKey) {
-    throw new Error(
-      window.state.lang === 'ka'
-        ? 'გახსნილი გაქვთ ლოკალური ფაილი. გადადით ბმულზე: https://planwithmtamta.vercel.app'
-        : 'You opened a local file. Please open https://planwithmtamta.vercel.app instead.'
-    );
-  }
-
-  // Prefer personal key immediately if user configured one
-  if (window.state.apiKey) {
-    const models = ['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-3-flash'];
-    let lastErrMsg = 'Gemini API error';
-    for (const model of models) {
-      const directResp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(window.state.apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              temperature,
-              thinkingConfig: { thinkingBudget: 0 }
-            }
-          })
-        }
-      );
-      if (directResp.ok) {
-        return await directResp.json();
-      }
-      const errData = await directResp.json().catch(() => ({}));
-      lastErrMsg = errData?.error?.message || `HTTP ${directResp.status}`;
-      const lower = lastErrMsg.toLowerCase();
-      if (!(directResp.status === 404 || lower.includes('no longer available') || lower.includes('not found'))) {
-        break;
-      }
-    }
-    throw new Error(lastErrMsg);
-  }
 
   let serverErrorMsg = '';
-  let missingServerKey = false;
   let lastFetchError = '';
-
-  // Try /api/gemini twice (handles Vercel cold-start hiccups)
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const resp = await fetch('/api/gemini', {
@@ -2389,44 +2282,27 @@ async function callGeminiProxy(prompt, temperature = 0.65) {
       let data = {};
       try { data = JSON.parse(rawBody); } catch (_) {}
       if (resp.ok) return data;
+      serverErrorMsg = data?.error || `HTTP ${resp.status}`;
       if (data?.code === 'MISSING_SERVER_KEY') {
-        missingServerKey = true;
-        serverErrorMsg = data.error || 'Server GEMINI_API_KEY missing';
-        break;
+        throw new Error(window.state.lang === 'ka'
+          ? 'სერვერზე GEMINI_API_KEY არ არის დამატებული (Vercel → Settings → Environment Variables).' 
+          : 'Server GEMINI_API_KEY is not configured in Vercel Environment Variables.');
       }
-      const fallbackText = rawBody ? rawBody.replace(/<[^>]*>/g, ' ').trim().slice(0, 120) : '';
-      throw new Error(data?.error || (fallbackText ? `HTTP ${resp.status}: ${fallbackText}` : `HTTP ${resp.status}`));
+      if (resp.status === 429) {
+        throw new Error(window.state.lang === 'ka'
+          ? 'AI მოთხოვნების ლიმიტი დროებით ამოიწურა. ცოტა ხანში სცადეთ.'
+          : 'AI request limit reached. Please try again shortly.');
+      }
+      throw new Error(serverErrorMsg);
     } catch (err) {
-      if (err.message && !err.message.includes('Failed to fetch') && !err.message.includes('Load failed')) {
-        throw err;
-      }
+      if (err.message && !err.message.includes('Failed to fetch') && !err.message.includes('Load failed')) throw err;
       lastFetchError = err.message || 'Network/Timeout error';
       if (attempt === 1) await new Promise(r => setTimeout(r, 800));
     }
   }
-
-  if (missingServerKey) {
-    throw new Error(
-      window.state.lang === 'ka'
-        ? 'სერვერზე GEMINI_API_KEY ჯერ არ არის დამატებული (Vercel → Environment Variables → GEMINI_API_KEY).'
-        : serverErrorMsg
-    );
-  }
-
-  const isPreviewHost = window.location.hostname.includes('-mtamta.vercel.app') && window.location.hostname !== 'planwithmtamta.vercel.app';
-  if (isPreviewHost) {
-    throw new Error(
-      window.state.lang === 'ka'
-        ? 'გახსნილია Vercel-ის დროებითი ბმული. გადადით მთავარ მისამართზე: https://planwithmtamta.vercel.app'
-        : 'Preview URL blocked POST. Open the main URL: https://planwithmtamta.vercel.app'
-    );
-  }
-
-  throw new Error(
-    window.state.lang === 'ka'
-      ? `AI სერვერთან კავშირი შეწყდა (${lastFetchError || 'დრო ამოიწურა'}). სცადეთ თავიდან.`
-      : `Could not reach AI server (${lastFetchError || 'timeout'}). Please try again.`
-  );
+  throw new Error(window.state.lang === 'ka'
+    ? `AI სერვერთან კავშირი ვერ მოხერხდა (${lastFetchError || serverErrorMsg || 'ქსელის შეცდომა'}). სცადეთ თავიდან.`
+    : `Could not reach AI server (${lastFetchError || serverErrorMsg || 'network error'}). Please try again.`);
 }
 
 
@@ -3236,10 +3112,6 @@ window.resetToInitialGuestState = function(isSwitchingUser = false) {
   window.state.days = 5;
   window.state.onlyVisitedFilter = false;
 
-  if (!isSwitchingUser) {
-    window.state.apiKey = '';
-    window.state.syncApiKey = false;
-  }
 
   const destInp = document.getElementById('input-destination');
   if (destInp) destInp.value = '';
