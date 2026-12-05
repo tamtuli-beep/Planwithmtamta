@@ -170,7 +170,147 @@
       body { background: #FFFFFF !important; }
       .trawell-card { box-shadow: none !important; border: 1px solid #DDD !important; }
     }
-  </style>
+  
+/* =========================================================
+   PLANWITHMTAMTA v43 — MOBILE FINISHING PASS
+   Refines compact controls, search readability and spacing.
+   ========================================================= */
+@media (max-width: 767px) {
+  #trawell-navbar > div {
+    padding: 7px 14px 0 !important;
+    row-gap: 2px !important;
+  }
+  #trawell-navbar > div > div:nth-child(2) {
+    min-height: 44px;
+  }
+  #trawell-navbar > div > div:nth-child(2) img {
+    width: 40px;
+    height: 40px;
+  }
+  #trawell-navbar > div > div:nth-child(3) {
+    min-height: 44px;
+    gap: 6px;
+  }
+  #trawell-navbar > div > div:nth-child(3) button[onclick*="triggerPwaInstall"] {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    background: #e8f2ed !important;
+    color: #176b59 !important;
+    border: 1px solid rgba(23,107,89,.12);
+    font-size: 15px;
+  }
+  #trawell-navbar > div > div:nth-child(3) button[onclick*="openSettingsModal"] {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: #f4f5f1;
+  }
+  #trawell-navbar > div > div:nth-child(3) button[onclick*="openAuthModal"] {
+    max-width: 76px;
+    min-height: 34px;
+    padding: 0 3px;
+  }
+  #trawell-navbar > div > div:nth-child(3) #lang-ka,
+  #trawell-navbar > div > div:nth-child(3) #lang-en {
+    min-width: 30px;
+    min-height: 28px;
+    padding: 5px 6px;
+    border-radius: 8px;
+  }
+
+  .trawell-hero {
+    padding: 36px 16px 34px !important;
+    background-position: 57% center;
+  }
+  .trawell-hero h1 {
+    max-width: 15ch;
+    margin-inline: auto;
+    font-size: clamp(1.95rem, 7.8vw, 2.45rem) !important;
+    line-height: 1.16;
+    letter-spacing: -.025em;
+  }
+  .trawell-hero p {
+    max-width: 32rem;
+    padding-inline: 5px;
+    font-size: 13px !important;
+    line-height: 1.7;
+  }
+  .trawell-hero .flex.items-center.bg-white {
+    width: 100%;
+    max-width: 620px;
+    min-width: 0;
+    padding: 5px 6px;
+    gap: 5px;
+    border-radius: 17px;
+  }
+  .trawell-hero .flex.items-center.bg-white > span {
+    flex: 0 0 30px;
+    width: 30px;
+    padding: 0 !important;
+    text-align: center;
+  }
+  .trawell-hero #hero-quick-input {
+    flex: 1 1 0%;
+    width: 1%;
+    min-width: 0;
+    padding: 0 4px !important;
+    font-size: 13px !important;
+    letter-spacing: 0;
+  }
+  .trawell-hero #hero-quick-input::placeholder {
+    font-size: 12px;
+    letter-spacing: 0;
+    opacity: .78;
+  }
+  .trawell-hero .flex.items-center.bg-white button {
+    flex: 0 0 auto;
+    min-width: 94px;
+    min-height: 44px;
+    padding: 0 13px !important;
+    border-radius: 12px !important;
+    font-size: 11px !important;
+  }
+
+  #wizard-container > .grid.grid-cols-3 {
+    min-height: 76px;
+    border-radius: 18px;
+  }
+  #wizard-container > .grid.grid-cols-3 button div:last-child {
+    max-width: 100%;
+    word-break: normal;
+    overflow-wrap: break-word;
+    font-size: 9px !important;
+  }
+  .editorial-layout-grid {
+    padding-top: 14px !important;
+    padding-bottom: 24px !important;
+  }
+  #wizard-container {
+    padding: 20px 15px !important;
+  }
+}
+@media (max-width: 380px) {
+  #trawell-navbar > div > div:nth-child(3) { gap: 3px; }
+  #trawell-navbar > div > div:nth-child(3) button[onclick*="openAuthModal"] { max-width: 58px; }
+  .trawell-hero .flex.items-center.bg-white button {
+    min-width: 82px;
+    padding-inline: 9px !important;
+  }
+  .trawell-hero #hero-quick-input::placeholder { font-size: 11px; }
+}
+
+</style>
 <style>html,body{max-width:100%}body{overflow-x:clip}.nav-scroll{scrollbar-width:none}.nav-scroll::-webkit-scrollbar{display:none}</style>
 <style>
 
@@ -1798,7 +1938,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=41').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=43').catch(() => {});
   });
 }
 
@@ -2449,7 +2589,7 @@ function applyTranslations() {
     if (dict[key]) el.textContent = dict[key];
   });
   const heroQ = document.getElementById('hero-quick-input');
-  if (heroQ) heroQ.placeholder = window.state.lang === 'ka' ? 'სად მიემგზავრები? (მაგ: კილიმანჯარო, რომი, ისლანდია...)' : 'Where will you go next? (e.g. Kilimanjaro, Rome, Iceland...)';
+  if (heroQ) heroQ.placeholder = window.state.lang === 'ka' ? 'ქალაქი ან ქვეყანა...' : 'City or country...';
   document.getElementById('input-destination').placeholder = window.state.lang === 'ka'
     ? 'მაგ: კილიმანჯარო, დოლომიტები, ისლანდია, სვანეთი...'
     : 'e.g., Kilimanjaro, Dolomites, Iceland, Svaneti...';
