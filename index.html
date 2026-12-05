@@ -1938,7 +1938,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=43').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=45').catch(() => {});
   });
 }
 
@@ -2767,6 +2767,104 @@ async function testAiServer() {
   }
 }
 
+function escapeHtml(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+// AI output is treated as plain text: neutralise angle brackets before it can reach innerHTML.
+function cleanAiText(t) { return t.replace(/</g, '\u2039').replace(/>/g, '\u203A'); }
+function cleanAiData(v) {
+  if (typeof v === 'string') return cleanAiText(v);
+  if (Array.isArray(v)) return v.map(cleanAiData);
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach((k) => { o[k] = cleanAiData(v[k]); }); return o; }
+  return v;
+}
+function cleanAiInPlace(v) {
+  if (Array.isArray(v)) { v.forEach((x, i) => { v[i] = typeof x === 'string' ? cleanAiText(x) : (cleanAiInPlace(x), x); }); }
+  else if (v && typeof v === 'object') { Object.keys(v).forEach((k) => { const x = v[k]; v[k] = typeof x === 'string' ? cleanAiText(x) : (cleanAiInPlace(x), x); }); }
+  return v;
+}
+const GEAR_CAT_KA = {
+  'clothing & footwear': 'ტანსაცმელი და ფეხსაცმელი',
+  'technical & trail gear': 'ტექნიკური აღჭურვილობა',
+  'electronics & photo/drone': 'ელექტრონიკა და ფოტო/დრონი',
+  'documents, health & hygiene': 'დოკუმენტები, ჯანმრთელობა და ჰიგიენა'
+};
+function localizeGearCategory(name) {
+  if (window.state.lang !== 'ka') return name;
+  return GEAR_CAT_KA[String(name || '').trim().toLowerCase()] || name;
+}
+
+function renderLiveFactsNote(p, status) {
+  const summary = document.getElementById('res-summary');
+  if (!summary) return;
+  let el = document.getElementById('live-facts-note');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'live-facts-note';
+    el.className = 'mt-3 text-[11px] text-slate-500 leading-snug max-w-2xl mx-auto';
+    summary.insertAdjacentElement('afterend', el);
+  }
+  const ka = window.state.lang === 'ka';
+  const lc = p && p.liveCheck;
+  let html;
+  if (status === 'checking') {
+    html = ka ? '🔄 ტრანსპორტი და ფასები მოწმდება ცოცხალ წყაროებზე...' : '🔄 Checking transport and prices against live sources...';
+  } else if (lc && lc.at) {
+    const links = (lc.sources || []).slice(0, 3).map((x) => `<a class="underline" target="_blank" rel="noopener noreferrer" href="${escapeHtml(x.uri)}">${escapeHtml(x.title || 'source')}</a>`).join(' · ');
+    html = (ka ? '✅ ტრანსპორტი და ფასები გადამოწმდა: ' : '✅ Transport and prices checked: ') + escapeHtml(lc.at) + (links ? ' • ' + links : '');
+  } else {
+    html = ka ? '⚠️ ფასები და ტრანსპორტი სავარაუდოა და ცოცხალ წყაროებზე ვერ გადამოწმდა. გადაამოწმეთ ოფიციალურ საიტებზე.' : '⚠️ Transport and prices are approximate and could not be verified against live sources. Check official sites.';
+  }
+  const btn = status === 'checking' ? '' : ` <button type="button" class="underline font-bold" onclick="refreshLivePlanFacts(window.state.currentPlan)">${ka ? '🔄 განახლება' : '🔄 Refresh'}</button>`;
+  el.innerHTML = html + btn;
+}
+
+async function refreshLivePlanFacts(plan) {
+  if (!plan) return;
+  if (!plan._liveId) plan._liveId = String(Date.now()) + Math.random().toString(36).slice(2, 7);
+  const id = plan._liveId;
+  const ka = window.state.lang === 'ka';
+  const langName = ka ? 'Georgian (ქართული)' : 'English';
+  const place = window.state.destination || plan.country_en || '';
+  const draft = JSON.stringify({
+    transport: String(plan.transport || '').slice(0, 700),
+    transport_apps: String(plan.transport_apps || '').slice(0, 300),
+    total_budget: plan.total_budget || '',
+    prices: (plan.prices || []).slice(0, 8),
+    payments: String(plan.payments || '').slice(0, 400),
+    payment_tip: String(plan.payment_tip || '').slice(0, 300)
+  });
+  const prompt = `Use web search to verify and CORRECT the practical travel facts below for a ${plan.days ? plan.days.length : window.state.days}-day trip to "${place}" (country: ${plan.country_en || ''}), budget level: ${window.state.budget}. Prefer official sources (transport operators, tariff pages, airports, park authorities). Current fares and prices must replace outdated ones; remove services that no longer operate. Write all text in ${langName}. If a figure cannot be verified, mark it as approximate. Return ONLY valid JSON with exactly these keys: transport, transport_apps, total_budget, prices (array of 4-6 strings, "Item: price"), payments, payment_tip.\nDRAFT TO CORRECT: ${draft}`;
+  renderLiveFactsNote(plan, 'checking');
+  try {
+    const data = await callGeminiProxy(prompt, 0.1);
+    const cur = window.state.currentPlan;
+    if (!cur || cur._liveId !== id) return;
+    let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+    const f = cleanAiData(JSON.parse(raw));
+    const sources = (data._sources || []).filter((x) => /^https:\/\//.test(x.uri || ''));
+    if (data._grounded !== true || sources.length === 0) throw new Error('not verified');
+    ['transport', 'transport_apps', 'total_budget', 'payments', 'payment_tip'].forEach((k) => {
+      if (typeof f[k] === 'string' && f[k].trim()) cur[k] = f[k];
+    });
+    if (Array.isArray(f.prices) && f.prices.length >= 3) cur.prices = f.prices.map(String);
+    cur.liveCheck = { at: new Date().toISOString().slice(0, 10), sources: sources.slice(0, 5) };
+    const set = (eid, val) => { const e = document.getElementById(eid); if (e) e.textContent = val; };
+    set('res-trans-text', cur.transport || '');
+    set('res-trans-apps', '📱 ' + (cur.transport_apps || ''));
+    set('res-total-budget', cur.total_budget || '');
+    set('res-pay-text', cur.payments || '');
+    set('res-pay-tip', '💡 ' + (cur.payment_tip || ''));
+    const pl = document.getElementById('res-price-list');
+    if (pl) pl.innerHTML = (cur.prices || []).map((item) => `<li>• ${escapeHtml(item)}</li>`).join('');
+    renderLiveFactsNote(cur);
+  } catch (_) {
+    const cur = window.state.currentPlan;
+    if (cur && cur._liveId === id) renderLiveFactsNote(cur);
+  }
+}
+
 function renderSources(el, obj) {
   if (!el || !obj) return;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2946,6 +3044,7 @@ CRITICAL REAL-WORLD RULES:
 3. Provide realistic itemized prices in local currency + USD/EUR and estimated total budget.
 4. Provide real payment details (card/Apple Pay acceptance, cash rules like post-2013 USD bills in East Africa, ATMs).
 5. Avoid generic filler; give specific trailheads, viewpoints, sunrise/golden hour timing, and local food spots (avoiding cabbage/lamb/porridge unless requested).
+6. Write EVERY value in the JSON, including each "category" name inside "gear", in ${langName}.
 
 Return ONLY valid JSON with this exact structure:
 {
@@ -2996,13 +3095,12 @@ Return ONLY valid JSON with this exact structure:
   ]
 }`;
 
-  // IMPORTANT: Localize the category names in "gear" into ${langName} as well!
-
+  
   try {
     const data = await callGeminiProxy(prompt, 0.65);
     let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     rawText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    const parsed = JSON.parse(rawText);
+    const parsed = cleanAiData(JSON.parse(rawText));
 
     parsed.coverPhoto = '';
     parsed.dayPhotos = {};
@@ -3014,6 +3112,7 @@ Return ONLY valid JSON with this exact structure:
     document.getElementById('retranslate-banner').classList.add('hidden');
     renderItineraryResult();
     autoAttachLocationPhotos(parsed);
+    refreshLivePlanFacts(window.state.currentPlan);
   } catch (err) {
     document.getElementById('loading-box').classList.add('hidden');
     document.getElementById('wizard-container').classList.remove('hidden');
@@ -3042,7 +3141,7 @@ async function translateActiveItinerary() {
     const data = await callGeminiProxy(prompt, 0.2);
     let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     rawText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    const translated = JSON.parse(rawText);
+    const translated = cleanAiData(JSON.parse(rawText));
     translated.coverPhoto = savedCover;
     translated.dayPhotos = savedDayPhotos;
     translated.checkedItems = savedChecked;
@@ -3063,6 +3162,7 @@ async function translateActiveItinerary() {
 function renderItineraryResult() {
   const p = window.state.currentPlan;
   if (!p) return;
+  cleanAiInPlace(p);
   const dict = I18N[window.state.lang];
 
   document.getElementById('wizard-container').classList.add('hidden');
@@ -3079,6 +3179,7 @@ function renderItineraryResult() {
   document.getElementById('res-meta-badge').textContent = `${(p.country_en || window.state.destination).toUpperCase()} • ${p.days?.length || window.state.days} ${window.state.lang === 'ka' ? 'დღე' : 'DAYS'}`;
   document.getElementById('res-title').textContent = p.title || window.state.destination;
   document.getElementById('res-summary').textContent = p.summary || '';
+  renderLiveFactsNote(p);
 
   document.getElementById('res-guide-badge').textContent = p.guide_badge || '';
   document.getElementById('res-reg-text').textContent = p.regulations || '';
@@ -3088,7 +3189,7 @@ function renderItineraryResult() {
   document.getElementById('res-trans-apps').textContent = '📱 ' + (p.transport_apps || '');
 
   document.getElementById('res-total-budget').textContent = p.total_budget || '';
-  document.getElementById('res-price-list').innerHTML = (p.prices || []).map(item => `<li>• ${item}</li>`).join('');
+  document.getElementById('res-price-list').innerHTML = (p.prices || []).map(item => `<li>• ${escapeHtml(item)}</li>`).join('');
 
   document.getElementById('res-pay-text').textContent = p.payments || '';
   document.getElementById('res-pay-tip').textContent = '💡 ' + (p.payment_tip || '');
@@ -3100,7 +3201,7 @@ function renderItineraryResult() {
       <article class="editorial-card overflow-hidden">
         ${dayPhoto ? `
           <div class="relative h-52 sm:h-64 w-full bg-slate-100 overflow-hidden group">
-            <img src="${dayPhoto}" alt="${d.location_name || d.title}" onerror="this.onerror=null; this.src='${SCENIC_STOCK_FALLBACKS[0]}';" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-500" />
+            <img src="${dayPhoto}" alt="${escapeHtml(d.location_name || d.title)}" onerror="this.onerror=null; this.src='${SCENIC_STOCK_FALLBACKS[0]}';" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-500" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"></div>
             ${d.location_name ? `<span class="absolute bottom-2.5 left-3 px-2.5 py-1 bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold tracking-wide">📍 ${d.location_name}</span>` : ''}
             <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5 no-print">
@@ -3263,7 +3364,7 @@ Return ONLY valid JSON:
     if (data._grounded !== true || verifiedSources.length === 0) throw new Error('Visa information could not be verified against live sources.');
     let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    const parsed = JSON.parse(raw);
+    const parsed = cleanAiData(JSON.parse(raw));
     parsed._sources = verifiedSources;
     parsed._checked = data._checkedAt || new Date().toISOString();
 p.visa_policy = parsed;
@@ -3316,7 +3417,7 @@ function renderGearAndRecommendations() {
         <div class="space-y-2">
           <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5 border-b border-[#E7E2DA] pb-1">
             <span>${icon}</span>
-            <span>${group.category}</span>
+            <span>${escapeHtml(localizeGearCategory(group.category))}</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             ${itemsHtml}
@@ -3887,7 +3988,7 @@ Return ONLY valid JSON: {"has_flights": true/false, "note": "Brief explanation",
     }
     let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    const parsed = JSON.parse(raw);
+    const parsed = cleanAiData(JSON.parse(raw));
 
     // Filter out any malformed/suspicious entries just in case
     const cleanFlights = Array.isArray(parsed.flights)
@@ -3955,14 +4056,14 @@ async function fetchAiFlightDeals() {
     const data = await callGeminiProxy(prompt, 0.5);
     let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    const parsed = JSON.parse(raw);
+    const parsed = cleanAiData(JSON.parse(raw));
     const tips = Array.isArray(parsed.tips) ? parsed.tips : [];
     if (box) {
       box.innerHTML = tips.map(t => `<div>✈️ ${t}</div>`).join('') || '—';
     }
   } catch (err) {
     if (box) {
-      box.innerHTML = (l === 'ka' ? '⚠️ ვერ ჩაიტვირთა: ' : '⚠️ Failed: ') + (err.message || '');
+      box.innerHTML = (l === 'ka' ? '⚠️ ვერ ჩაიტვირთა: ' : '⚠️ Failed: ') + escapeHtml(err.message || '');
     }
   } finally {
     if (btn) btn.disabled = false;
