@@ -1948,6 +1948,26 @@ window.toggleAuthPasswordVisibility = function() {
   }
 };
 
+// Shared plan cache: same choices -> same ready plan, without spending AI quota.
+window.fbPlanCache = {
+  async get(key) {
+    const db = window.fbRuntime.db;
+    if (!db) return null;
+    try {
+      const snap = await getDoc(doc(db, 'planCache', key));
+      return snap.exists() ? snap.data() : null;
+    } catch (_) { return null; }
+  },
+  async put(key, json, lang, days) {
+    const rt = window.fbRuntime;
+    if (!rt.db || !rt.user) return false; // only signed-in users may add to the shared cache
+    try {
+      await setDoc(doc(rt.db, 'planCache', key), { json, lang, days, createdAt: Date.now(), v: 1 });
+      return true;
+    } catch (_) { return false; }
+  }
+};
+
 window.addEventListener('DOMContentLoaded', () => {
   window.fbRuntime.init();
 });
@@ -1957,7 +1977,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=58').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=60').catch(() => {});
   });
 }
 
@@ -3137,7 +3157,7 @@ async function fetchStockPhotoList(query) {
     const r = await fetch('/api/photo?q=' + encodeURIComponent(q));
     if (!r.ok) return [];
     const d = await r.json();
-    const list = (d.photos || []).filter((x) => x && /^https:\/\/images\.pexels\.com\//.test(x.src || ''));
+    const list = (d.photos || []).filter((x) => x && /^https:\/\/images\.(pexels|unsplash)\.com\//.test(x.src || ''));
     window.__stockCache[q] = list;
     return list;
   } catch (_) { return []; }
@@ -3148,13 +3168,17 @@ async function fetchStockPhoto(query, usedUrls) {
   const hit = list.find((x) => !usedUrls.has(x.src));
   if (!hit) return null;
   usedUrls.add(hit.src);
-  return { src: hit.src, credit: { photographer: hit.photographer, photographer_url: hit.photographer_url, url: hit.url, source: 'Pexels' } };
+  // Unsplash asks apps to register each photo that is actually used.
+  if (hit.track) fetch('/api/photo?track=' + encodeURIComponent(hit.track)).catch(() => {});
+  return { src: hit.src, credit: { photographer: hit.photographer, photographer_url: hit.photographer_url, url: hit.url, source: hit.source === 'Unsplash' ? 'Unsplash' : 'Pexels' } };
 }
 function photoCreditHtml(c) {
   if (!c) return '';
   const ka = window.state.lang === 'ka';
-  if (c.source === 'Pexels') {
-    return `📷 <a class="underline" target="_blank" rel="noopener noreferrer" href="${escapeHtml(c.photographer_url || c.url)}">${escapeHtml(c.photographer || 'Pexels')}</a> / <a class="underline" target="_blank" rel="noopener noreferrer" href="${escapeHtml(c.url || 'https://www.pexels.com/')}">Pexels</a>`;
+  if (c.source === 'Pexels' || (c.source === 'Unsplash' && c.photographer && c.photographer !== 'Unsplash')) {
+    const svc = c.source === 'Pexels' ? 'Pexels' : 'Unsplash';
+    const home = svc === 'Pexels' ? 'https://www.pexels.com/' : 'https://unsplash.com/?utm_source=planwithmtamta&utm_medium=referral';
+    return `📷 <a class="underline" target="_blank" rel="noopener noreferrer" href="${escapeHtml(c.photographer_url || c.url || home)}">${escapeHtml(c.photographer || svc)}</a> / <a class="underline" target="_blank" rel="noopener noreferrer" href="${escapeHtml(c.url || home)}">${svc}</a>`;
   }
   return `📷 <a class="underline" target="_blank" rel="noopener noreferrer" href="https://unsplash.com/">${ka ? 'Unsplash' : 'Unsplash'}</a>`;
 }
@@ -3229,8 +3253,9 @@ async function autoAttachLocationPhotos(plan) {
     if (!plan.coverPhoto) {
       const name = plan.destination_en || plan.country_en || '';
       const found = await fetchStockPhoto(name, usedUrls) || await fetchStockPhoto(`${name} travel`, usedUrls);
-      plan.coverPhoto = found ? found.src : SCENIC_STOCK_FALLBACKS[0];
-      plan.photoCredits.cover = found ? found.credit : STOCK_FALLBACK_CREDIT;
+      // No matching stock photo: show no photo rather than an unrelated landscape.
+      plan.coverPhoto = found ? found.src : '';
+      if (found) plan.photoCredits.cover = found.credit; else delete plan.photoCredits.cover;
       if (window.state.currentPlan === plan) renderItineraryResult();
     }
 
@@ -3242,8 +3267,10 @@ async function autoAttachLocationPhotos(plan) {
         found = await fetchStockPhoto(q, usedUrls);
         if (found) break;
       }
-      plan.dayPhotos[idx] = found ? found.src : SCENIC_STOCK_FALLBACKS[(idx + 1) % SCENIC_STOCK_FALLBACKS.length];
-      plan.photoCredits[idx] = found ? found.credit : STOCK_FALLBACK_CREDIT;
+      if (found) {
+        plan.dayPhotos[idx] = found.src;
+        plan.photoCredits[idx] = found.credit;
+      }
     }
   } finally {
     plan._photoFillRunning = false;
@@ -3269,11 +3296,62 @@ async function refreshDayLocationPhoto(idx) {
     p.dayPhotos[idx] = found.src;
     p.photoCredits[idx] = found.credit;
   } else {
-    p.dayPhotos[idx] = SCENIC_STOCK_FALLBACKS[(idx + Math.floor(Math.random() * 4) + 1) % SCENIC_STOCK_FALLBACKS.length];
-    p.photoCredits[idx] = STOCK_FALLBACK_CREDIT;
+    showToast(window.state.lang === 'ka' ? 'ამ ადგილის სხვა ფოტო ვერ მოიძებნა.' : 'No other photo found for this place.');
+    return;
   }
   renderItineraryResult();
   autoUpdateSavedFavorite();
+}
+
+// ==================== PLAN CACHE ====================
+// Change PLAN_PROMPT_VERSION whenever the itinerary prompt changes, so old cached plans are not reused.
+const PLAN_PROMPT_VERSION = 'p59';
+const LOCAL_PLAN_CACHE_KEY = 'pwm_plan_cache_v1';
+const LOCAL_PLAN_CACHE_MAX = 15;
+async function planCacheKey(dest, notes, cit) {
+  const norm = (t) => String(t || '').toLowerCase().normalize('NFC').replace(/\s+/g, ' ').trim();
+  const st = window.state;
+  const parts = [
+    PLAN_PROMPT_VERSION,
+    new Date().toISOString().slice(0, 7), // monthly refresh: prices and venues change
+    norm(dest), st.days, [...(st.interests || [])].sort().join(','), st.format, st.budget, st.pace,
+    norm(notes), cit && cit.id, st.lang
+  ].join('|');
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function readLocalPlanCache() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_PLAN_CACHE_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+async function readPlanCache(key) {
+  const local = readLocalPlanCache()[key];
+  let json = local && local.json;
+  if (!json && window.fbPlanCache) {
+    const remote = await window.fbPlanCache.get(key);
+    json = remote && typeof remote.json === 'string' ? remote.json : null;
+  }
+  if (!json) return null;
+  try {
+    const plan = cleanAiData(JSON.parse(json));
+    return Array.isArray(plan.days) && plan.days.length ? plan : null;
+  } catch (_) { return null; }
+}
+function writePlanCache(key, plan) {
+  const clean = JSON.parse(JSON.stringify(plan));
+  ['coverPhoto', 'dayPhotos', 'checkedItems', 'photoCredits', 'liveCheck', '_liveId', '_fromCache', '_photoFillRunning'].forEach((k) => delete clean[k]);
+  const json = JSON.stringify(clean);
+  try {
+    const all = readLocalPlanCache();
+    all[key] = { json, at: Date.now() };
+    const keys = Object.keys(all).sort((a, b) => (all[b].at || 0) - (all[a].at || 0));
+    keys.slice(LOCAL_PLAN_CACHE_MAX).forEach((k) => delete all[k]);
+    localStorage.setItem(LOCAL_PLAN_CACHE_KEY, JSON.stringify(all));
+  } catch (_) {}
+  if (window.fbPlanCache) window.fbPlanCache.put(key, json, window.state.lang, (plan.days || []).length);
+}
+function regeneratePlanFresh() {
+  window.state.forceFreshPlan = true;
+  generateItinerary();
 }
 
 async function generateItinerary() {
@@ -3363,6 +3441,25 @@ Return ONLY valid JSON with this exact structure:
 
   
   try {
+    const cacheKey = await planCacheKey(dest, notes, citCountry);
+    const forceFresh = !!window.state.forceFreshPlan;
+    window.state.forceFreshPlan = false;
+    const cached = forceFresh ? null : await readPlanCache(cacheKey);
+    if (cached) {
+      cached.coverPhoto = '';
+      cached.dayPhotos = {};
+      cached.checkedItems = {};
+      cached._fromCache = true;
+      const hasVerifiedC = applyVerifiedFacts(cached, window.state.destination + ' ' + (cached.destination_en || ''));
+      window.state.currentPlan = cached;
+      window.state.planLang = window.state.lang;
+      document.getElementById('loading-box').classList.add('hidden');
+      document.getElementById('retranslate-banner').classList.add('hidden');
+      renderItineraryResult();
+      autoAttachLocationPhotos(cached);
+      if (!hasVerifiedC) refreshLivePlanFacts(cached);
+      return;
+    }
     const parseItinerary = async (pr) => {
       const d = await callGeminiProxy(pr, 0.65, { grounded: false });
       let t = d.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -3392,6 +3489,9 @@ Return ONLY valid JSON with this exact structure:
       } finally {
         if (lt) lt.textContent = I18N.ka.loadingTitle || 'მუშავდება თქვენი მარშრუტი...';
       }
+    }
+    if (planLang === window.state.lang && Array.isArray(parsed.days) && parsed.days.length === Number(window.state.days)) {
+      writePlanCache(cacheKey, parsed);
     }
     const hasVerified = applyVerifiedFacts(parsed, window.state.destination + ' ' + (parsed.destination_en || ''));
     window.state.currentPlan = parsed;
@@ -3461,7 +3561,7 @@ function renderItineraryResult() {
   if (!p) return;
   // Drop previously attached news/war photos (from older versions).
   // Only free stock photos are kept: older Wikipedia/Wikimedia images are replaced automatically.
-  const notStock = (u) => /wikipedia\.org|wikimedia\.org/i.test(String(u || ''));
+  const notStock = (u) => /wikipedia\.org|wikimedia\.org/i.test(String(u || '')) || SCENIC_STOCK_FALLBACKS.includes(String(u || ''));
   let replaced = false;
   if (notStock(p.coverPhoto)) { p.coverPhoto = ''; replaced = true; }
   Object.keys(p.dayPhotos || {}).forEach((k) => { if (notStock(p.dayPhotos[k])) { delete p.dayPhotos[k]; replaced = true; } });
@@ -3487,6 +3587,22 @@ function renderItineraryResult() {
   document.getElementById('res-title').textContent = p.title || window.state.destination;
   document.getElementById('res-summary').textContent = p.summary || '';
   renderLiveFactsNote(p);
+  (function renderCacheNote() {
+    const summary = document.getElementById('res-summary');
+    let el = document.getElementById('plan-cache-note');
+    if (!p._fromCache) { if (el) el.remove(); return; }
+    if (!el && summary) {
+      el = document.createElement('div');
+      el.id = 'plan-cache-note';
+      el.className = 'mt-2 text-[11px] text-slate-500 no-print';
+      (document.getElementById('live-facts-note') || summary).insertAdjacentElement('afterend', el);
+    }
+    if (el) {
+      const ka = window.state.lang === 'ka';
+      el.innerHTML = (ka ? '⚡ ეს გეგმა იმავე არჩევანით ადრე შექმნილი მზა გეგმაა. ' : '⚡ This is a ready plan made earlier with the same choices. ')
+        + `<button type="button" class="underline font-bold" onclick="regeneratePlanFresh()">${ka ? '🔄 ახალი ვარიანტი' : '🔄 New version'}</button>`;
+    }
+  })();
   positionJumpNav();
   updateJumpActive();
 

@@ -1,13 +1,5 @@
 {
   "functions": {
-    "api/gemini.js": {
-      "maxDuration": 60
-    },
-    "api/visa.js": {
-      "maxDuration": 20
-    },
-    "api/photo.js": {
-      "maxDuration": 15
-    }
+    "api/*.js": { "maxDuration": 60 }
   }
 }

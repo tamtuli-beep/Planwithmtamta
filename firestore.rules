@@ -5,6 +5,20 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // საერთო ქეში: ერთნაირი არჩევანი -> მზა გეგმა. კითხვა ყველას შეუძლია,
+    // დამატება მხოლოდ შესულ მომხმარებელს, არსებული ჩანაწერის შეცვლა ან წაშლა არავის.
+    match /planCache/{key} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && key.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['json', 'lang', 'days', 'createdAt', 'v'])
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 300000
+        && request.resource.data.lang in ['ka', 'en']
+        && request.resource.data.days is int
+        && request.resource.data.createdAt is int;
+      allow update, delete: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }
