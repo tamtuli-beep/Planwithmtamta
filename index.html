@@ -1248,7 +1248,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
           </a>
         </div>
         <div class="text-[11px] text-slate-400 font-semibold">
-          © 2026 Planwithmtamta (#withmtamta) · <span class="opacity-60">v68</span> · <a href="/privacy.html" class="underline hover:text-[#1CA3C8]" data-i18n="privacyLink">კონფიდენციალურობა</a>
+          © 2026 Planwithmtamta (#withmtamta) · <span class="opacity-60">v69</span> · <a href="/privacy.html" class="underline hover:text-[#1CA3C8]" data-i18n="privacyLink">კონფიდენციალურობა</a>
         </div>
       </div>
     </div>
@@ -2020,7 +2020,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=68').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=69').catch(() => {});
   });
 }
 
@@ -3401,6 +3401,11 @@ async function callGeminiProxy(prompt, temperature = 0.65, opts = {}) {
         throw new Error(window.state.lang === 'ka'
           ? 'სერვერზე GEMINI_API_KEY არ არის დამატებული (Vercel → Settings → Environment Variables).' 
           : 'Server GEMINI_API_KEY is not configured in Vercel Environment Variables.');
+      }
+      if (data?.code === 'AI_BUSY' || resp.status === 503) {
+        throw new Error(window.state.lang === 'ka'
+          ? 'Google-ის AI ახლა გადატვირთულია. სცადე 1–2 წუთში.'
+          : 'Google AI is overloaded right now. Please try again in 1–2 minutes.');
       }
       if (data?.code === 'QUOTA_EXHAUSTED') {
         throw new Error(window.state.lang === 'ka'
