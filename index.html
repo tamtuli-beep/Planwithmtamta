@@ -1957,7 +1957,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=57').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=58').catch(() => {});
   });
 }
 
@@ -2873,7 +2873,9 @@ const GEORGIAN_STYLE_RULES = `GEORGIAN LANGUAGE QUALITY (mandatory when writing 
 - Do NOT translate English idioms word for word. Examples: "catch the sunset" → "უყურეთ მზის ჩასვლას"; "capture shots / catch photos" → "გადაიღეთ ფოტოები"; "golden hour" → "ოქროს საათი (მზის ამოსვლის ან ჩასვლის დრო)"; "hidden gem" → "ნაკლებად ცნობილი, მაგრამ ღირსშესანიშნავი ადგილი".
 - Use the established Georgian forms of well-known names (პარიზი, ლუვრი, ეიფელის კოშკი, მონმარტრი, სენა); keep less-known proper names in Latin script.
 - Inflect place names grammatically ("პარიზში", "საფრანგეთის") instead of adding endings with a hyphen.
-- Address the reader consistently with the polite plural (თქვენ). Keep sentences short and clear. Use Georgian punctuation conventions.`;
+- Address the reader consistently with the polite plural (თქვენ). Keep sentences short and clear. Use Georgian punctuation conventions.
+- Use natural Georgian word order and verbs; avoid English sentence structure, passive constructions and literal phrases (e.g. not "აღმოაჩინეთ ... შედევრები", "დაიჭირეთ ...", "ისიამოვნეთ ..." in every sentence). Vary sentence openings.
+- Check agreement of case, number and verb person in every sentence. If unsure of a word, use a simpler common word.`;
 
 // Editorial, human-checked facts for popular destinations. Each entry lists its official sources.
 // To add a city: copy an entry, check every number on the official site and update "checked".
@@ -3284,7 +3286,8 @@ async function generateItinerary() {
   document.getElementById('result-container').classList.add('hidden');
   document.getElementById('loading-box').classList.remove('hidden');
 
-  const langName = window.state.lang === 'ka' ? 'Georgian (ქართული)' : 'English';
+  // Content is planned in English (most accurate), then edited into Georgian by a separate step.
+  const langName = 'English';
   const selectedInterests = INTEREST_OPTIONS.filter(i => window.state.interests.includes(i.id)).map(i => i.en).join(', ');
   const citCountry = getSelectedCitizenshipCountry();
 
@@ -3303,10 +3306,11 @@ CRITICAL REAL-WORLD RULES:
 2. Provide real airport transfer options, exact intercity bus companies/numbers (e.g. FlixBus, Alsa, local shuttles), and local transit apps.
 3. Provide realistic itemized prices in local currency + USD/EUR and estimated total budget.
 4. Provide real payment details (card/Apple Pay acceptance, cash rules like post-2013 USD bills in East Africa, ATMs).
-5. Avoid generic filler; give specific trailheads, viewpoints, sunrise/golden hour timing, and local food spots (avoiding cabbage/lamb/porridge unless requested).
+5. ROUTE LOGIC (very important): each day covers ONE neighbourhood or a few ADJACENT neighbourhoods. Order the morning, afternoon and evening stops geographically so the traveler moves in one direction without backtracking or crossing the whole city. Consecutive stops must be within about 15-20 minutes on foot or one short transit ride; write the walking/transit time between stops (e.g. "10 min walk"). Name the area(s) in the day "title" and "location_name". Days should connect logically (end one day near where the next one starts, or near the stay).
+5a. NAMED, DISTINCTIVE PLACES: never write generic advice such as "have dinner at a bistro" or "visit a café". For every meal or café stop, name a specific, long-established, well-known and highly rated place in that same area, and say in a few words why it stands out (signature dish, historic interior, view, chef) and what to order. Prefer places that have operated for many years; avoid obscure or possibly closed venues; add "book ahead" where usually needed. For each sight give one concrete insider detail (best entrance, viewpoint, time to arrive to avoid queues).
 6. Write EVERY value in the JSON, including each "category" name inside "gear", in ${langName}.
 7. The "days" array MUST contain EXACTLY ${window.state.days} day objects (day 1 to day ${window.state.days}). Never return fewer; one example object below is only the format.
-${(() => { const vf = findVerifiedFacts(window.state.destination); return vf ? '8. VERIFIED CURRENT FACTS (checked ' + vf.checked + ' on official sites). Use these exact figures everywhere, never older ones:\n- ' + vf.promptFacts.join('\n- ') + '\n' : ''; })()}${window.state.lang === 'ka' ? GEORGIAN_STYLE_RULES + '\n' : ''}
+${(() => { const vf = findVerifiedFacts(window.state.destination); return vf ? '8. VERIFIED CURRENT FACTS (checked ' + vf.checked + ' on official sites). Use these exact figures everywhere, never older ones:\n- ' + vf.promptFacts.join('\n- ') + '\n' : ''; })()}
 Return ONLY valid JSON with this exact structure:
 {
   "title": "Catchy editorial trip title",
@@ -3376,12 +3380,25 @@ Return ONLY valid JSON with this exact structure:
     parsed.coverPhoto = '';
     parsed.dayPhotos = {};
     parsed.checkedItems = {};
+    let planLang = 'en';
+    if (window.state.lang === 'ka') {
+      const lt = document.querySelector('#loading-box [data-i18n="loadingTitle"]');
+      if (lt) lt.textContent = 'ვწერ ქართულად...';
+      try {
+        parsed = await translatePlanObject(parsed, 'ka');
+        planLang = 'ka';
+      } catch (e) {
+        showToast('ქართულად თარგმნა ვერ მოხერხდა, გეგმა ინგლისურად ჩანს. სცადეთ ღილაკი „თარგმნა ახლავე".');
+      } finally {
+        if (lt) lt.textContent = I18N.ka.loadingTitle || 'მუშავდება თქვენი მარშრუტი...';
+      }
+    }
     const hasVerified = applyVerifiedFacts(parsed, window.state.destination + ' ' + (parsed.destination_en || ''));
     window.state.currentPlan = parsed;
-    window.state.planLang = window.state.lang;
+    window.state.planLang = planLang === 'ka' || window.state.lang === 'en' ? window.state.lang : 'en';
 
     document.getElementById('loading-box').classList.add('hidden');
-    document.getElementById('retranslate-banner').classList.add('hidden');
+    document.getElementById('retranslate-banner').classList.toggle('hidden', window.state.planLang === window.state.lang);
     renderItineraryResult();
     autoAttachLocationPhotos(parsed);
     if (!hasVerified) refreshLivePlanFacts(window.state.currentPlan);
@@ -3392,35 +3409,42 @@ Return ONLY valid JSON with this exact structure:
   }
 }
 
+// Translates (edits) a whole plan into the target language. Photos, ticks and verification data are kept.
+const KEEP_KEYS = ['coverPhoto', 'dayPhotos', 'checkedItems', 'photoCredits', 'liveCheck', 'country_en', 'destination_en', '_liveId'];
+async function translatePlanObject(plan, lang) {
+  const keep = {};
+  const copy = JSON.parse(JSON.stringify(plan));
+  KEEP_KEYS.forEach((k) => { if (k in copy) { keep[k] = copy[k]; delete copy[k]; } });
+  (copy.days || []).forEach((d) => { delete d.photo_query; });
+  const ka = lang === 'ka';
+  const prompt = ka
+    ? `${GEORGIAN_STYLE_RULES}
+
+You are a professional Georgian travel editor. Rewrite every string value of this JSON travel itinerary into fluent, natural, grammatically correct Georgian, the way a Georgian travel magazine would publish it. Do not translate word for word: restructure sentences so they read naturally in Georgian. Keep all facts, numbers, prices, times and place names exactly. Keep restaurant, café and hotel names in their original Latin spelling. Keep the exact JSON keys and array lengths. Return ONLY valid JSON:
+
+${JSON.stringify(copy)}`
+    : `Translate every string value of this JSON travel itinerary into natural, fluent English. Keep all facts, numbers, prices and place names. Keep the exact JSON keys and array lengths. Return ONLY valid JSON:
+
+${JSON.stringify(copy)}`;
+  const data = await callGeminiProxy(prompt, 0.2, { grounded: false });
+  let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+  const out = cleanAiData(JSON.parse(raw));
+  if (!Array.isArray(out.days) || out.days.length !== (plan.days || []).length) throw new Error('translation incomplete');
+  out.days.forEach((d, i) => { if (plan.days[i] && plan.days[i].photo_query) d.photo_query = plan.days[i].photo_query; });
+  return Object.assign(out, keep);
+}
+
 async function translateActiveItinerary() {
   if (!window.state.currentPlan) return;
   const targetLang = window.state.lang === 'ka' ? 'Georgian (ქართული)' : 'English';
-  const savedCover = window.state.currentPlan.coverPhoto || '';
-  const savedDayPhotos = window.state.currentPlan.dayPhotos || {};
-  const savedChecked = window.state.currentPlan.checkedItems || {};
-
   document.getElementById('result-container').classList.add('hidden');
   document.getElementById('loading-box').classList.remove('hidden');
-
-  const copyForTranslate = { ...window.state.currentPlan };
-  delete copyForTranslate.coverPhoto;
-  delete copyForTranslate.dayPhotos;
-  delete copyForTranslate.checkedItems;
-
-  const prompt = `${window.state.lang === 'ka' ? GEORGIAN_STYLE_RULES + '\n\n' : ''}Translate all string values in this JSON travel itinerary into natural ${targetLang}. Keep the exact JSON keys and array lengths unchanged (keep "country_en" in English). Return ONLY valid JSON:\n\n${JSON.stringify(copyForTranslate)}`;
-
   try {
-    const data = await callGeminiProxy(prompt, 0.2);
-    let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    rawText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    const translated = cleanAiData(JSON.parse(rawText));
-    translated.coverPhoto = savedCover;
-    translated.dayPhotos = savedDayPhotos;
-    translated.checkedItems = savedChecked;
+    const translated = await translatePlanObject(window.state.currentPlan, window.state.lang);
     applyVerifiedFacts(translated, window.state.destination + ' ' + (translated.destination_en || ''));
     window.state.currentPlan = translated;
     window.state.planLang = window.state.lang;
-
     document.getElementById('loading-box').classList.add('hidden');
     document.getElementById('retranslate-banner').classList.add('hidden');
     renderItineraryResult();
