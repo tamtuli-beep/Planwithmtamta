@@ -19,6 +19,23 @@ service cloud.firestore {
         && request.resource.data.createdAt is int;
       allow update, delete: if false;
     }
+    // გაზიარებული მოგზაურობები: ბმულით ნახვა ყველას შეუძლია (მხოლოდ კითხვა),
+    // შექმნა მხოლოდ შესულ მომხმარებელს საკუთარი სახელით, წაშლა მხოლოდ ავტორს.
+    match /sharedPlans/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && id.matches('^[A-Za-z0-9]{10,24}$')
+        && request.resource.data.keys().hasOnly(['json', 'title', 'lang', 'uid', 'createdAt', 'v'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.json is string
+        && request.resource.data.json.size() < 300000
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.lang in ['ka', 'en']
+        && request.resource.data.createdAt is int;
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

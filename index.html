@@ -697,6 +697,12 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
 .jump-chip{flex:0 0 auto;white-space:nowrap;padding:7px 14px;border:1px solid #CBD5E1;border-radius:999px;background:#fff;color:#334155;font-size:12px;font-weight:800;line-height:1.2}
 .jump-chip.is-active{background:#0D9488;border-color:#0D9488;color:#fff}
 </style>
+<script>
+  // Analytics queue: events are sent once Firebase Analytics (Google Analytics 4) is ready.
+  window.__evq = [];
+  window.trackEvent = function (name, params) { try { window.__evq.push([name, params || {}]); } catch (_) {} };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 
@@ -765,11 +771,11 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
         TRAVEL GUIDE • ROUTE CURATOR • WORLD ATLAS
       </div>
 
-      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white drop-shadow-sm" data-i18n="heroTitle">
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white drop-shadow-sm" data-i18n="mastheadTitle">
         სად მიემგზავრები შემდეგ?
       </h1>
 
-      <p class="text-xs sm:text-base text-slate-100/90 max-w-xl mx-auto leading-relaxed font-medium" data-i18n="heroDesc">
+      <p class="text-xs sm:text-base text-slate-100/90 max-w-xl mx-auto leading-relaxed font-medium" data-i18n="mastheadDesc">
         დაგეგმე ზუსტი მარშრუტი, შეამოწმე გიდისა და ნებართვების წესები, მონიშნე ქვეყნები რუკაზე და იპოვე იაფი ფრენები.
       </p>
 
@@ -785,6 +791,8 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
       </div>
     </div>
   </header>
+
+  <div id="next-trip-banner" class="hidden bg-[#E6F4F1] border-b border-[#0D9488]/20 no-print"></div>
 
   <!-- ==================== TRAWELL EDITORIAL STATS & FEATURED BAR ==================== -->
   <div class="bg-white border-b border-slate-200 no-print">
@@ -926,7 +934,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
 
         <!-- TRAWELL "TOP DESTINATIONS" 3-COLUMN SHOWCASE -->
         <div class="space-y-4 no-print">
-          <div class="trawell-section-title" data-i18n="topDestHeading">TOP DESTINATIONS • პოპულარული მიმართულებები</div>
+          <div class="trawell-section-title" data-i18n="topDestHeading">პოპულარული მიმართულებები</div>
           <div id="top-destinations-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
         </div>
 
@@ -965,6 +973,12 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
                 </button>
                 <button onclick="markDestinationVisited()" class="px-3.5 py-2 bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 transition">
                   <span>📍</span> <span data-i18n="btnMarkVisited">რუკაზე მონიშვნა</span>
+                </button>
+                <button onclick="shareCurrentPlan()" class="px-3.5 py-2 bg-[#C27849] hover:bg-[#A9633A] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 transition no-print">
+                  <span>🔗</span> <span data-i18n="btnShare">გაზიარება</span>
+                </button>
+                <button onclick="makeStoryCard()" class="px-3.5 py-2 bg-gradient-to-r from-[#833AB4] via-[#E1306C] to-[#F77737] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 transition no-print">
+                  <span>📸</span> <span data-i18n="btnStory">სთორი</span>
                 </button>
                 <button onclick="copyItineraryText()" class="px-3 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-wider transition" data-i18n="btnCopy">კოპირება</button>
                 <button onclick="window.print()" class="px-3.5 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-wider transition" data-i18n="btnPrint">PDF / ბეჭდვა</button>
@@ -1100,7 +1114,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
       <!-- VIEW 3: FAVORITES ARCHIVE -->
       <section id="view-favs" class="hidden space-y-5">
         <div class="trawell-card p-6 text-center space-y-1">
-          <div class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#1CA3C8]">ARCHIVE & COLLECTIONS</div>
+          <div class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#1CA3C8]" data-i18n="favKicker">ოცნება • დაგეგმილი • ნამყოფი</div>
           <h2 class="text-xl font-extrabold text-slate-800" data-i18n="favTitle">ფავორიტი ტურების არქივი</h2>
           <p class="text-xs sm:text-sm text-slate-500" data-i18n="favSub">აქ ინახება თქვენ მიერ დაგენერირებული მარშრუტები, ატვირთული ფოტოები და ჩეკლისტები.</p>
         </div>
@@ -1234,7 +1248,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
           </a>
         </div>
         <div class="text-[11px] text-slate-400 font-semibold">
-          © 2026 Planwithmtamta (#withmtamta)
+          © 2026 Planwithmtamta (#withmtamta) · <a href="/privacy.html" class="underline hover:text-[#1CA3C8]" data-i18n="privacyLink">კონფიდენციალურობა</a>
         </div>
       </div>
     </div>
@@ -1452,6 +1466,7 @@ import {
   inMemoryPersistence,
   setPersistence
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getAnalytics, isSupported as analyticsSupported, logEvent } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js";
 import {
   getFirestore,
   doc,
@@ -1526,6 +1541,15 @@ window.fbRuntime = {
       this.app = initializeApp(cfg);
       this.auth = getAuth(this.app);
       this.db = getFirestore(this.app);
+      try {
+        if (cfg.measurementId && await analyticsSupported()) {
+          const analytics = getAnalytics(this.app);
+          const send = (name, params) => { try { logEvent(analytics, name, params || {}); } catch (_) {} };
+          (window.__evq || []).forEach(([n, p]) => send(n, p));
+          window.__evq = [];
+          window.trackEvent = send;
+        }
+      } catch (_) { /* analytics is optional */ }
       try {
         await setPersistence(this.auth, browserLocalPersistence);
       } catch (persistErr) {
@@ -1948,6 +1972,24 @@ window.toggleAuthPasswordVisibility = function() {
   }
 };
 
+// Shared trips: a read-only copy of a plan that anyone with the link can open.
+window.fbSharedPlans = {
+  async create(id, data) {
+    const rt = window.fbRuntime;
+    if (!rt.db || !rt.user) return false;
+    await setDoc(doc(rt.db, 'sharedPlans', id), Object.assign({}, data, { uid: rt.user.uid, createdAt: Date.now(), v: 1 }));
+    return true;
+  },
+  async get(id) {
+    const db = window.fbRuntime.db;
+    if (!db) return null;
+    try {
+      const snap = await getDoc(doc(db, 'sharedPlans', id));
+      return snap.exists() ? snap.data() : null;
+    } catch (_) { return null; }
+  }
+};
+
 // Shared plan cache: same choices -> same ready plan, without spending AI quota.
 window.fbPlanCache = {
   async get(key) {
@@ -1977,7 +2019,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=60').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=63').catch(() => {});
   });
 }
 
@@ -2018,7 +2060,13 @@ async function triggerPwaInstall() {
 // ==================== I18N DICTIONARY ====================
 const I18N = {
   ka: {
-    mastheadKicker: "PERSONAL TRAVEL JOURNAL & ATLAS",
+    mastheadKicker: "ქართველი მოგზაურის პირადი სივრცე",
+    mastheadTitle: "სად წავიდე ქართული პასპორტით?",
+    mastheadDesc: "ვიზის წესები, ფრენები თბილისიდან და ქუთაისიდან, დღეებად გაწერილი გეგმა და შენი პირადი რუკა ერთ სივრცეში.",
+    topDestHeading: "პოპულარული მიმართულებები",
+    privacyLink: "კონფიდენციალურობა",
+    btnShare: "გაზიარება",
+    btnStory: "სთორი",
     brandSub: "პერსონალური სამოგზაურო დღიური და რუკა",
     brandSlogan: "დაგეგმე, იმოგზაურე, დაიპყარი მსოფლიო!",
     footerTagline: "პერსონალური სამოგზაურო დღიური, მარშრუტების დამგეგმავი და მსოფლიოს ინტერაქტიული რუკა.",
@@ -2026,11 +2074,11 @@ const I18N = {
     changeBannerBtn: "ფონის შეცვლა",
     navPlan: "დაგეგმვა",
     navMap: "ჩემი რუკა",
-    navFavs: "ფავორიტები",
+    navFavs: "მოგზაურობები",
     btnSignIn: "შესვლა",
     btnInstallApp: "აპი",
     btnSetup: "პარამეტრები",
-    wizardKicker: "ROUTE CURATOR • მარშრუტის შედგენა",
+    wizardKicker: "მარშრუტის შედგენა",
     heroTitle: "დაგეგმე სასურველი მარშრუტი",
     heroDesc: "გიდისა და ნებართვების რეალური წესები, ავტობუსების ხაზები, ფასები და გადახდის მეთოდები.",
     step1Tag: "01", step1Name: "მიმართულება",
@@ -2077,9 +2125,10 @@ const I18N = {
     btnResetZoom: "სრული",
     catalogTitle: "ქვეყნების კატალოგი (195)",
     btnOnlyVisited: "მხოლოდ ნანახი",
-    favTitle: "ფავორიტი ტურების არქივი",
-    favSub: "აქ ინახება თქვენ მიერ დაგენერირებული მარშრუტები და ჩეკლისტები.",
-    widgetAboutTitle: "ABOUT ME • პროფილი",
+    favTitle: "ჩემი მოგზაურობები",
+    favSub: "ოცნებიდან ნამყოფამდე: მიუთითე სტატუსი და თარიღი და ნახე, რამდენი დღე დარჩა.",
+    favKicker: "ოცნება • დაგეგმილი • ნამყოფი",
+    widgetAboutTitle: "პროფილი",
     profileCitizenshipLabel: "🛂 მოქალაქეობა (სავიზო წესებისთვის)",
     visaPolicyTitle: "🛂 სავიზო პოლიტიკა და შესვლის პირობები",
     statCountries: "ქვეყანა",
@@ -2091,8 +2140,8 @@ const I18N = {
     syncGuestSub: "მონაცემების ღრუბლოვან ბაზაში შესანახად",
     btnExport: "⬇️ ასლის ჩამოტვირთვა",
     btnImport: "⬆️ ასლიდან აღდგენა",
-    widgetRecentTitle: "SAVED TOURS • შენახული",
-    widgetDealsTitle: "FLIGHT DEALS • იაფი ფრენები",
+    widgetRecentTitle: "შენახული მოგზაურობები",
+    widgetDealsTitle: "იაფი ფრენები",
     btnFlightSearch: "ძებნა",
     btnAiDeals: "AI აქციებისა და იაფი თვეების რჩევა",
     authModalTitle: "🔐 პირადი ანგარიში და ბაზა",
@@ -2146,7 +2195,13 @@ visaDisclaimer: "⚠️ შესვლის წესები იცვლე
     deleteBtn: "წაშლა"
   },
   en: {
-    mastheadKicker: "PERSONAL TRAVEL JOURNAL & ATLAS",
+    mastheadKicker: "A Georgian traveler's personal space",
+    mastheadTitle: "Where can I go with a Georgian passport?",
+    mastheadDesc: "Visa rules, flights from Tbilisi and Kutaisi, a day-by-day plan and your personal map in one place.",
+    topDestHeading: "Top destinations",
+    privacyLink: "Privacy",
+    btnShare: "Share",
+    btnStory: "Story",
     brandSub: "Personal Travel Journal & World Map",
     brandSlogan: "Plan, Travel, Conquer the World!",
     footerTagline: "Personal travel journal, AI route planner & interactive 195-country world map.",
@@ -2154,7 +2209,7 @@ visaDisclaimer: "⚠️ შესვლის წესები იცვლე
     changeBannerBtn: "Change Banner",
     navPlan: "Planner",
     navMap: "My Map",
-    navFavs: "Favorites",
+    navFavs: "My trips",
     btnSignIn: "Sign In",
     btnInstallApp: "App",
     btnSetup: "Settings",
@@ -2205,8 +2260,9 @@ visaDisclaimer: "⚠️ შესვლის წესები იცვლე
     btnResetZoom: "Reset",
     catalogTitle: "Country Catalog (195)",
     btnOnlyVisited: "Visited Only",
-    favTitle: "Favorite Tours Archive",
-    favSub: "Your saved itineraries, uploaded photos, and checklists live here.",
+    favTitle: "My trips",
+    favSub: "From dream to been-there: set a status and date and see the countdown.",
+    favKicker: "Dream • Planned • Been there",
     widgetAboutTitle: "ABOUT ME • PROFILE",
     profileCitizenshipLabel: "🛂 Citizenship (For Visa Rules)",
     visaPolicyTitle: "🛂 Visa Policy & Entry Requirements",
@@ -2431,8 +2487,202 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof renderTopDestinations === "function") renderTopDestinations();
   updateAuthUI();
 });
+
+// ==================== ANALYTICS EVENTS ====================
+// Anonymous usage events (no names or e-mails) to see which features people use.
+(function instrumentAnalytics() {
+  const t = (name, params) => { try { window.trackEvent(name, params || {}); } catch (_) {} };
+  const wrap = (fnName, eventName, paramsFn) => {
+    const original = window[fnName];
+    if (typeof original !== 'function') return;
+    window[fnName] = function (...args) {
+      try { t(eventName, paramsFn ? paramsFn(...args) : {}); } catch (_) {}
+      return original.apply(this, args);
+    };
+  };
+  wrap('saveToFavorites', 'plan_saved', () => ({ destination: String(window.state.destination || '').slice(0, 60) }));
+  wrap('copyItineraryText', 'plan_copied');
+  wrap('searchFlightsInApp', 'flight_search', (o, d) => ({ origin: String(o || '').slice(0, 10), destination: String(d || '').slice(0, 40) }));
+  wrap('toggleCountryVisited', 'country_toggled');
+  wrap('switchView', 'view_open', (v) => ({ view: String(v || '') }));
+  wrap('setLanguage', 'language_switch', (l) => ({ language: String(l || '') }));
+  wrap('triggerPwaInstall', 'install_click');
+  wrap('startFromHeroSearch', 'hero_search');
+  wrap('useDealInPlanner', 'deal_used', (d) => ({ destination: String(d || '').slice(0, 40) }));
+  wrap('refreshDayLocationPhoto', 'photo_refresh');
+  wrap('regeneratePlanFresh', 'plan_regenerate');
+  wrap('translateActiveItinerary', 'plan_translate');
+  // Clicks on outside links (visa sites, flight search, price links, photo credits).
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest && e.target.closest('a[href^="http"]');
+    if (!a) return;
+    let host = '';
+    try { host = new URL(a.href).hostname.replace(/^www\./, ''); } catch (_) {}
+    const areaEl = a.closest('[id]');
+    t('outbound_click', { domain: host.slice(0, 60), area: areaEl ? areaEl.id.slice(0, 40) : '' });
+  }, true);
+})();
+
+
+// ==================== SHARE A TRIP ====================
+function randomShareId() {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const arr = new Uint8Array(12);
+  crypto.getRandomValues(arr);
+  return [...arr].map((n) => abc[n % abc.length]).join('');
+}
+async function shareCurrentPlan() {
+  const p = window.state.currentPlan;
+  if (!p) return;
+  const ka = window.state.lang === 'ka';
+  if (!window.fbRuntime?.user || !window.fbSharedPlans) {
+    showToast(ka ? 'გასაზიარებლად ჯერ შედით ანგარიშში.' : 'Please sign in to share your trip.');
+    if (typeof openAuthModal === 'function') openAuthModal();
+    return;
+  }
+  try {
+    let id = p._shareId;
+    if (!id) {
+      id = randomShareId();
+      const copy = JSON.parse(JSON.stringify(p));
+      ['checkedItems', '_liveId', '_fromCache', '_photoFillRunning', '_favId', '_shareId'].forEach((k) => delete copy[k]);
+      Object.keys(copy.dayPhotos || {}).forEach((k) => { if (!/^https:/.test(copy.dayPhotos[k])) delete copy.dayPhotos[k]; });
+      if (copy.coverPhoto && !/^https:/.test(copy.coverPhoto)) copy.coverPhoto = '';
+      await window.fbSharedPlans.create(id, { json: JSON.stringify(copy), title: String(p.title || '').slice(0, 200), lang: window.state.planLang || window.state.lang });
+      p._shareId = id;
+      saveDraftPlan();
+    }
+    const url = `${location.origin}/?trip=${id}`;
+    window.trackEvent('trip_shared', { method: navigator.share ? 'native' : 'copy' });
+    if (navigator.share) {
+      try { await navigator.share({ title: p.title || 'Planwithmtamta', text: ka ? 'ნახე ჩემი მოგზაურობის გეგმა ✈️' : 'Check out my trip plan ✈️', url }); return; } catch (_) {}
+    }
+    await navigator.clipboard.writeText(url);
+    showToast(ka ? 'ბმული დაკოპირდა! ჩასვი სადაც გინდა.' : 'Link copied!');
+  } catch (e) {
+    showToast((ka ? 'გაზიარება ვერ მოხერხდა: ' : 'Sharing failed: ') + (e.message || e));
+  }
+}
+async function openSharedTripFromUrl() {
+  const id = new URLSearchParams(location.search).get('trip');
+  if (!id || !/^[A-Za-z0-9]{10,24}$/.test(id)) return;
+  for (let i = 0; i < 40 && !(window.fbRuntime && window.fbRuntime.db && window.fbSharedPlans); i++) await new Promise((r) => setTimeout(r, 150));
+  if (!window.fbSharedPlans) return;
+  const data = await window.fbSharedPlans.get(id);
+  const ka = window.state.lang === 'ka';
+  if (!data || typeof data.json !== 'string') { showToast(ka ? 'გაზიარებული გეგმა ვერ მოიძებნა.' : 'Shared trip not found.'); return; }
+  try {
+    const plan = cleanAiData(JSON.parse(data.json));
+    plan.checkedItems = {};
+    plan._sharedView = true;
+    delete plan._favId;
+    window.state.currentPlan = plan;
+    window.state.planLang = data.lang === 'en' ? 'en' : 'ka';
+    renderItineraryResult();
+    window.trackEvent('shared_trip_opened');
+    history.replaceState(null, '', location.pathname);
+    showToast(ka ? 'ეს გეგმა გაგიზიარეს. „შენახვით" შენს მოგზაურობებში დაამატებ.' : 'A trip was shared with you. Tap "Save" to add it to your trips.');
+  } catch (_) {}
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(openSharedTripFromUrl, 400));
+
+// ==================== INSTAGRAM STORY CARD ====================
+function loadImageCors(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+function wrapCanvasText(ctx, text, maxWidth) {
+  const words = String(text || '').split(/\s+/);
+  const lines = [];
+  let line = '';
+  words.forEach((w) => {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else { line = test; }
+  });
+  if (line) lines.push(line);
+  return lines;
+}
+async function makeStoryCard() {
+  const p = window.state.currentPlan;
+  if (!p) return;
+  const ka = window.state.lang === 'ka';
+  showToast(ka ? 'სთორი მზადდება...' : 'Preparing your story...');
+  try { await document.fonts.ready; } catch (_) {}
+  const W = 1080, H = 1920;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const font = (w, size) => `${w} ${size}px 'Noto Sans Georgian', 'Calibri', sans-serif`;
+  // background: cover photo (or first day photo) + dark gradient
+  const bg = await loadImageCors(p.coverPhoto || Object.values(p.dayPhotos || {})[0]);
+  ctx.fillStyle = '#0F3D3E';
+  ctx.fillRect(0, 0, W, H);
+  if (bg) {
+    const s = Math.max(W / bg.width, H / bg.height);
+    const iw = bg.width * s, ih = bg.height * s;
+    ctx.drawImage(bg, (W - iw) / 2, (H - ih) / 2, iw, ih);
+  }
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgba(0,0,0,0.15)');
+  g.addColorStop(0.45, 'rgba(0,0,0,0.45)');
+  g.addColorStop(1, 'rgba(0,0,0,0.85)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  let y = 860;
+  ctx.font = font(800, 34);
+  ctx.fillStyle = '#7DD3FC';
+  const days = (p.days || []).length;
+  ctx.fillText(`${(p.destination_en || p.country_en || '').toUpperCase()} • ${days} ${ka ? 'დღე' : 'DAYS'}`, 80, y);
+  y += 30;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = font(800, 76);
+  wrapCanvasText(ctx, p.title || '', W - 160).slice(0, 4).forEach((l) => { y += 92; ctx.fillText(l, 80, y); });
+  y += 50;
+  ctx.font = font(600, 38);
+  (p.days || []).slice(0, 7).forEach((d, i) => {
+    y += 64;
+    const label = `${i + 1}.  ${String(d.title || d.location_name || '').slice(0, 60)}`;
+    ctx.fillText(wrapCanvasText(ctx, label, W - 160)[0] || '', 80, y);
+  });
+  if (days > 7) { y += 56; ctx.fillText(ka ? `+ კიდევ ${days - 7} დღე` : `+ ${days - 7} more days`, 80, y); }
+  // footer
+  ctx.font = font(800, 40);
+  ctx.fillText('planwithmtamta.vercel.app', 80, H - 170);
+  ctx.font = font(600, 32);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fillText('@mta.mta_traveler', 80, H - 118);
+  const credit = p.photoCredits && p.photoCredits.cover;
+  if (bg && credit && credit.photographer) {
+    ctx.font = font(500, 24);
+    ctx.fillText(`📷 ${credit.photographer} / ${credit.source || 'Unsplash'}`, 80, H - 70);
+  }
+  let blob = null;
+  try { blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)); } catch (_) { blob = null; }
+  if (!blob) { showToast(ka ? 'სთორის შექმნა ვერ მოხერხდა.' : 'Could not create the story.'); return; }
+  const file = new File([blob], 'planwithmtamta-story.jpg', { type: 'image/jpeg' });
+  window.trackEvent('story_created');
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: p.title || 'Planwithmtamta' }); return; } catch (_) {}
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'planwithmtamta-story.jpg';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  showToast(ka ? 'სთორი ჩამოიტვირთა: ატვირთე Instagram-ზე 📸' : 'Story downloaded: post it on Instagram 📸');
+}
+
 // Separate listener: restores the plan even if another start-up step fails.
-document.addEventListener('DOMContentLoaded', () => setTimeout(restoreDraftPlan, 0));
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { if (!new URLSearchParams(location.search).get('trip')) restoreDraftPlan(); }, 0));
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { renderNextTripBanner(); } catch (_) {} }, 300));
 
 window.showToast = function(msg) {
   const t = document.getElementById('toast');
@@ -3456,6 +3706,7 @@ Return ONLY valid JSON with this exact structure:
       document.getElementById('loading-box').classList.add('hidden');
       document.getElementById('retranslate-banner').classList.add('hidden');
       renderItineraryResult();
+      window.trackEvent('plan_generated', { destination: String(dest).slice(0, 60), days: Number(window.state.days), from_cache: 1, language: window.state.lang });
       autoAttachLocationPhotos(cached);
       if (!hasVerifiedC) refreshLivePlanFacts(cached);
       return;
@@ -3500,11 +3751,13 @@ Return ONLY valid JSON with this exact structure:
     document.getElementById('loading-box').classList.add('hidden');
     document.getElementById('retranslate-banner').classList.toggle('hidden', window.state.planLang === window.state.lang);
     renderItineraryResult();
+    window.trackEvent('plan_generated', { destination: String(dest).slice(0, 60), days: Number(window.state.days), from_cache: 0, language: window.state.lang, translated: planLang === 'ka' ? 1 : 0 });
     autoAttachLocationPhotos(parsed);
     if (!hasVerified) refreshLivePlanFacts(window.state.currentPlan);
   } catch (err) {
     document.getElementById('loading-box').classList.add('hidden');
     document.getElementById('wizard-container').classList.remove('hidden');
+    window.trackEvent('plan_error', { reason: String(err && err.message || '').slice(0, 90) });
     showToast((window.state.lang === 'ka' ? 'შეცდომა: ' : 'Error: ') + err.message);
   }
 }
@@ -4330,6 +4583,74 @@ async function saveToFavorites() {
   }
 }
 
+
+// ==================== MY TRIPS: status, dates, countdown ====================
+const TRIP_STATUS_LABELS = {
+  ka: { dream: '💭 ოცნება', planned: '🗓 დაგეგმილი', ongoing: '✈️ მიმდინარე', done: '✅ ნამყოფი' },
+  en: { dream: '💭 Dream', planned: '🗓 Planned', ongoing: '✈️ Ongoing', done: '✅ Been there' }
+};
+function dayDiff(fromISO, toDate) {
+  const a = new Date(fromISO + 'T00:00:00');
+  const b = new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate());
+  return Math.round((a - b) / 86400000);
+}
+function tripInfo(f) {
+  const ka = window.state.lang === 'ka';
+  const t = f.trip || {};
+  const len = Math.max(1, (f.plan && f.plan.days && f.plan.days.length) || 1);
+  let status = t.status || (t.start ? 'planned' : 'dream');
+  let text = '';
+  if (t.start && /^\d{4}-\d{2}-\d{2}$/.test(t.start) && status !== 'done') {
+    const left = dayDiff(t.start, new Date());
+    if (left > 1) { status = 'planned'; text = ka ? `${left} დღე დარჩა` : `${left} days to go`; }
+    else if (left === 1) { status = 'planned'; text = ka ? 'ხვალ!' : 'Tomorrow!'; }
+    else if (left <= 0 && -left < len) { status = 'ongoing'; text = ka ? `დღე ${1 - left} / ${len}` : `Day ${1 - left} of ${len}`; }
+    else { text = ka ? 'დასრულდა: მონიშნე ნამყოფად' : 'Finished: mark as been there'; }
+  }
+  return { status, text, start: t.start || '', left: t.start ? dayDiff(t.start, new Date()) : null };
+}
+function tripSortKey(f) {
+  const i = tripInfo(f);
+  const rank = { ongoing: 0, planned: 1, dream: 2, done: 3 }[i.status] ?? 2;
+  const when = i.status === 'done' ? -(Date.parse(i.start || 0) || 0) : (i.left ?? 99999);
+  return [rank, when];
+}
+async function setTripField(id, field, value) {
+  const f = (window.state.favorites || []).find((x) => String(x.id) === String(id));
+  if (!f) return;
+  f.trip = Object.assign({}, f.trip || {}, { [field]: value });
+  if (field === 'start' && value && (!f.trip.status || f.trip.status === 'dream')) f.trip.status = 'planned';
+  if (field === 'status' && value === 'done') markTripCountryVisited(f);
+  try { window.trackEvent('trip_update', { field, value: field === 'status' ? value : 'date' }); } catch (_) {}
+  persistLocalState();
+  renderFavorites();
+  renderNextTripBanner();
+  if (window.fbRuntime?.user) { try { await window.fbRuntime.pushFavorite(f); } catch (_) {} }
+}
+function markTripCountryVisited(f) {
+  const name = String((f.plan && f.plan.country_en) || '').toLowerCase();
+  if (!name || typeof COUNTRIES_195 === 'undefined') return;
+  const c = COUNTRIES_195.find((x) => x.en.toLowerCase() === name) || COUNTRIES_195.find((x) => name.includes(x.en.toLowerCase()));
+  if (!c || window.state.visited.includes(c.id)) return;
+  toggleCountryVisited(c.id);
+  showToast(window.state.lang === 'ka' ? `${c.ka} რუკაზე ნამყოფად მოინიშნა 🗺️` : `${c.en} marked as visited on your map 🗺️`);
+}
+function renderNextTripBanner() {
+  const el = document.getElementById('next-trip-banner');
+  if (!el) return;
+  const ka = window.state.lang === 'ka';
+  const items = (window.state.favorites || []).map((f) => ({ f, i: tripInfo(f) }))
+    .filter((x) => (x.i.status === 'planned' || x.i.status === 'ongoing') && x.i.start)
+    .sort((a, b) => (a.i.left ?? 99999) - (b.i.left ?? 99999));
+  const next = items.find((x) => x.i.status === 'ongoing') || items.find((x) => (x.i.left ?? -1) >= 0);
+  if (!next) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const title = escapeHtml(next.f.plan.title || next.f.plan.destination_en || '');
+  const label = next.i.status === 'ongoing' ? (ka ? '✈️ ახლა მოგზაურობ:' : '✈️ Travelling now:') : (ka ? '🧳 შემდეგი მოგზაურობა:' : '🧳 Next trip:');
+  el.innerHTML = `<button type="button" onclick="openFavorite(${Number(next.f.id)})" class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-bold text-[#0F5257]">
+    <span>${label}</span><span class="underline">${title}</span><span class="px-2 py-0.5 rounded-full bg-[#0D9488] text-white text-[11px] font-extrabold">${escapeHtml(next.i.text)}</span></button>`;
+  el.classList.remove('hidden');
+}
+
 window.renderFavorites = function() {
   const grid = document.getElementById('favorites-grid');
   const dict = I18N[window.state.lang];
@@ -4337,7 +4658,13 @@ window.renderFavorites = function() {
     grid.innerHTML = `<div class="col-span-full editorial-card p-10 text-center text-sm font-bold text-stone-500">${dict.emptyFavs}</div>`;
     return;
   }
-  grid.innerHTML = window.state.favorites.map(f => `
+  const ka = window.state.lang === 'ka';
+  const labels = TRIP_STATUS_LABELS[ka ? 'ka' : 'en'];
+  const sorted = [...window.state.favorites].sort((a, b) => {
+    const ka1 = tripSortKey(a), kb = tripSortKey(b);
+    return ka1[0] - kb[0] || ka1[1] - kb[1];
+  });
+  grid.innerHTML = sorted.map(f => { const ti = tripInfo(f); return `
     <article class="editorial-card overflow-hidden flex flex-col justify-between">
       ${f.plan.coverPhoto ? `<img src="${f.plan.coverPhoto}" class="h-44 w-full object-cover" />` : `<div class="h-28 bg-[#FAF8F5] border-b border-[#E7E2DA] flex items-center justify-center text-2xl text-stone-300">🧭</div>`}
       <div class="p-5 text-center space-y-2 flex-1">
@@ -4347,13 +4674,21 @@ window.renderFavorites = function() {
         <h3 class="font-extrabold text-lg text-[#1C1917] leading-snug">${f.plan.title}</h3>
         <div class="text-[11px] text-stone-400 font-semibold">${f.savedAt}</div>
         <p class="text-xs text-stone-600 line-clamp-2 pt-1">${f.plan.summary}</p>
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-2 no-print">
+          <select onchange="setTripField(${f.id}, 'status', this.value)" class="px-2 py-1.5 text-xs font-bold border border-[#D6CFC5] bg-white rounded" aria-label="${ka ? 'სტატუსი' : 'Status'}">
+            ${['dream', 'planned', 'ongoing', 'done'].map((st) => `<option value="${st}" ${ti.status === st ? 'selected' : ''}>${labels[st]}</option>`).join('')}
+          </select>
+          <input type="date" value="${escapeHtml(ti.start)}" onchange="setTripField(${f.id}, 'start', this.value)" class="px-2 py-1 text-xs font-bold border border-[#D6CFC5] bg-white rounded" aria-label="${ka ? 'გამგზავრების თარიღი' : 'Start date'}" />
+        </div>
+        ${ti.text ? `<div class="pt-1"><span class="inline-block px-2.5 py-0.5 rounded-full bg-[#0D9488]/10 text-[#0F766E] text-[11px] font-extrabold">${escapeHtml(ti.text)}</span></div>` : ''}
       </div>
       <div class="px-5 pb-4 pt-2 border-t border-[#E7E2DA] flex items-center justify-between gap-2">
         <button onclick="openFavorite(${f.id})" class="flex-1 py-2 bg-[#1C1917] hover:bg-[#C27849] text-white text-xs font-extrabold uppercase tracking-wider transition">${dict.openTourBtn}</button>
         <button onclick="deleteFavorite(${f.id})" class="px-3.5 py-2 border border-[#D6CFC5] hover:border-rose-400 text-rose-700 text-xs font-bold uppercase tracking-wider transition">${dict.deleteBtn}</button>
       </div>
     </article>
-  `).join('');
+  `; }).join('');
+  renderNextTripBanner();
   renderSidebarWidgets();
   if (typeof renderTopDestinations === "function") renderTopDestinations();
 };
