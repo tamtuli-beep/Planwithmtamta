@@ -1248,7 +1248,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
           </a>
         </div>
         <div class="text-[11px] text-slate-400 font-semibold">
-          © 2026 Planwithmtamta (#withmtamta) · <span class="opacity-60">v67</span> · <a href="/privacy.html" class="underline hover:text-[#1CA3C8]" data-i18n="privacyLink">კონფიდენციალურობა</a>
+          © 2026 Planwithmtamta (#withmtamta) · <span class="opacity-60">v68</span> · <a href="/privacy.html" class="underline hover:text-[#1CA3C8]" data-i18n="privacyLink">კონფიდენციალურობა</a>
         </div>
       </div>
     </div>
@@ -2020,7 +2020,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=67').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=68').catch(() => {});
   });
 }
 
@@ -3808,25 +3808,35 @@ async function translatePlanObject(plan, lang) {
   KEEP_KEYS.forEach((k) => { if (k in copy) { keep[k] = copy[k]; delete copy[k]; } });
   (copy.days || []).forEach((d) => { delete d.photo_query; });
   // Translated in small parts in parallel: faster, and a long plan can no longer time out or get cut off.
+  // The server accepts prompts up to 12,000 characters, so every part stays well below that.
+  const PART_MAX = 6000;
   const days = copy.days || [];
-  const head = Object.assign({}, copy);
-  delete head.days;
-  const parts = [{ kind: 'head', obj: head }];
-  for (let i = 0; i < days.length; i += 2) parts.push({ kind: 'days', start: i, obj: { days: days.slice(i, i + 2) } });
+  const parts = [];
+  let group = {};
+  Object.keys(copy).forEach((k) => {
+    if (k === 'days') return;
+    const trial = Object.assign({}, group, { [k]: copy[k] });
+    if (Object.keys(group).length && JSON.stringify(trial).length > PART_MAX) { parts.push({ kind: 'head', obj: group }); group = { [k]: copy[k] }; }
+    else group = trial;
+  });
+  if (Object.keys(group).length) parts.push({ kind: 'head', obj: group });
+  days.forEach((d) => parts.push({ kind: 'days', obj: { days: [d] } }));
   const results = new Array(parts.length);
   let next = 0;
   const worker = async () => {
     while (next < parts.length) {
       const idx = next++;
       let lastErr;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try { results[idx] = await translateJsonPart(parts[idx].obj, lang); lastErr = null; break; } catch (e) { lastErr = e; }
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 4000 * attempt));
+        try { results[idx] = await translateJsonPart(parts[idx].obj, lang); lastErr = null; break; } catch (e) { lastErr = e; if (/ლიმიტი ამოიწურა|limit is used up|GEMINI_API_KEY/.test(e.message || '')) break; }
       }
       if (lastErr) throw lastErr;
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
-  const out = Object.assign({}, cleanAiData(results[0]));
+  await Promise.all([worker(), worker()]);
+  const out = {};
+  parts.forEach((pt, idx) => { if (pt.kind === 'head') Object.assign(out, cleanAiData(results[idx])); });
   out.days = [];
   parts.forEach((pt, idx) => {
     if (pt.kind !== 'days') return;
@@ -3902,7 +3912,8 @@ async function translateActiveItinerary() {
     document.getElementById('retranslate-banner').classList.remove('hidden');
     try { document.getElementById('retranslate-banner').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
     console.warn('Plan translation failed:', err);
-    showToast(window.state.lang === 'ka' ? 'თარგმნა ახლა ვერ მოხერხდა, სცადე ცოტა ხანში.' : 'Could not translate right now, please try again shortly.');
+    const why = String((err && err.message) || '').slice(0, 140);
+    showToast((window.state.lang === 'ka' ? 'თარგმნა ვერ მოხერხდა: ' : 'Could not translate: ') + why);
   } finally {
     translatingPlan = false;
   }
