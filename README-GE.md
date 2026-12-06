@@ -139,4 +139,4 @@ Inline JavaScript და Vercel-ის API ფუნქცია შემოწ
 - ანალიტიკა: Firebase/Google Analytics ივენთები (plan_generated, plan_saved, trip_shared, story_created, flight_search, outbound_click და სხვ.) + Vercel Web Analytics.
 - „ჩემი მოგზაურობები": სტატუსი (ოცნება / დაგეგმილი / მიმდინარე / ნამყოფი), გამგზავრების თარიღი, დარჩენილი დღეები, შემდეგი მოგზაურობის ზოლი მთავარ გვერდზე. „ნამყოფი" ქვეყანას რუკაზეც მონიშნავს.
 - გაზიარება: 🔗 ბმული (?trip=...), რომელსაც ნებისმიერი გახსნის მხოლოდ სანახავად; 📸 Instagram სთორის ბარათი (1080×1920).
-- firestore.rules: დაემატა sharedPlans. აუცილებელია ხელახლა Publish Firebase-ში.
+- v64: გაზიარებული გეგმები ინახება planCache-ში შემთხვევითი 64-სიმბოლოიანი ბმულით, ამიტომ Firestore-ის წესების შეცვლა საჭირო არ არის.

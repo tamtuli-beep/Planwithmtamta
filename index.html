@@ -1977,14 +1977,15 @@ window.fbSharedPlans = {
   async create(id, data) {
     const rt = window.fbRuntime;
     if (!rt.db || !rt.user) return false;
-    await setDoc(doc(rt.db, 'sharedPlans', id), Object.assign({}, data, { uid: rt.user.uid, createdAt: Date.now(), v: 1 }));
+    // Stored in planCache (already allowed by the published rules) under a random 64-hex id.
+    await setDoc(doc(rt.db, 'planCache', id), { json: data.json, lang: data.lang === 'en' ? 'en' : 'ka', days: Number(data.days) || 0, createdAt: Date.now(), v: 'share1' });
     return true;
   },
   async get(id) {
     const db = window.fbRuntime.db;
     if (!db) return null;
     try {
-      const snap = await getDoc(doc(db, 'sharedPlans', id));
+      const snap = await getDoc(doc(db, 'planCache', id));
       return snap.exists() ? snap.data() : null;
     } catch (_) { return null; }
   }
@@ -2019,7 +2020,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=63').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=64').catch(() => {});
   });
 }
 
@@ -2526,10 +2527,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ==================== SHARE A TRIP ====================
 function randomShareId() {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-  const arr = new Uint8Array(12);
+  const arr = new Uint8Array(32);
   crypto.getRandomValues(arr);
-  return [...arr].map((n) => abc[n % abc.length]).join('');
+  return [...arr].map((n) => n.toString(16).padStart(2, '0')).join('');
 }
 async function shareCurrentPlan() {
   const p = window.state.currentPlan;
@@ -2548,7 +2548,7 @@ async function shareCurrentPlan() {
       ['checkedItems', '_liveId', '_fromCache', '_photoFillRunning', '_favId', '_shareId'].forEach((k) => delete copy[k]);
       Object.keys(copy.dayPhotos || {}).forEach((k) => { if (!/^https:/.test(copy.dayPhotos[k])) delete copy.dayPhotos[k]; });
       if (copy.coverPhoto && !/^https:/.test(copy.coverPhoto)) copy.coverPhoto = '';
-      await window.fbSharedPlans.create(id, { json: JSON.stringify(copy), title: String(p.title || '').slice(0, 200), lang: window.state.planLang || window.state.lang });
+      await window.fbSharedPlans.create(id, { json: JSON.stringify(copy), days: (copy.days || []).length, lang: window.state.planLang || window.state.lang });
       p._shareId = id;
       saveDraftPlan();
     }
@@ -2565,7 +2565,7 @@ async function shareCurrentPlan() {
 }
 async function openSharedTripFromUrl() {
   const id = new URLSearchParams(location.search).get('trip');
-  if (!id || !/^[A-Za-z0-9]{10,24}$/.test(id)) return;
+  if (!id || !/^[a-f0-9]{64}$/.test(id)) return;
   for (let i = 0; i < 40 && !(window.fbRuntime && window.fbRuntime.db && window.fbSharedPlans); i++) await new Promise((r) => setTimeout(r, 150));
   if (!window.fbSharedPlans) return;
   const data = await window.fbSharedPlans.get(id);
