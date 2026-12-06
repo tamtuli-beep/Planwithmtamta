@@ -1248,7 +1248,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
           </a>
         </div>
         <div class="text-[11px] text-slate-400 font-semibold">
-          © 2026 Planwithmtamta (#withmtamta) · <a href="/privacy.html" class="underline hover:text-[#1CA3C8]" data-i18n="privacyLink">კონფიდენციალურობა</a>
+          © 2026 Planwithmtamta (#withmtamta) · <span class="opacity-60">v67</span> · <a href="/privacy.html" class="underline hover:text-[#1CA3C8]" data-i18n="privacyLink">კონფიდენციალურობა</a>
         </div>
       </div>
     </div>
@@ -2020,7 +2020,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==================== REGISTER SERVICE WORKER ====================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js?v=64').catch(() => {});
+    navigator.serviceWorker.register('/sw.js?v=67').catch(() => {});
   });
 }
 
@@ -2545,7 +2545,7 @@ async function shareCurrentPlan() {
     if (!id) {
       id = randomShareId();
       const copy = JSON.parse(JSON.stringify(p));
-      ['checkedItems', '_liveId', '_fromCache', '_photoFillRunning', '_favId', '_shareId'].forEach((k) => delete copy[k]);
+      ['checkedItems', '_liveId', '_fromCache', '_photoFillRunning', '_favId', '_shareId', '_versions', '_sharedView'].forEach((k) => delete copy[k]);
       Object.keys(copy.dayPhotos || {}).forEach((k) => { if (!/^https:/.test(copy.dayPhotos[k])) delete copy.dayPhotos[k]; });
       if (copy.coverPhoto && !/^https:/.test(copy.coverPhoto)) copy.coverPhoto = '';
       await window.fbSharedPlans.create(id, { json: JSON.stringify(copy), days: (copy.days || []).length, lang: window.state.planLang || window.state.lang });
@@ -2579,6 +2579,7 @@ async function openSharedTripFromUrl() {
     window.state.currentPlan = plan;
     window.state.planLang = data.lang === 'en' ? 'en' : 'ka';
     renderItineraryResult();
+    if (window.state.planLang !== window.state.lang) translateActiveItinerary();
     window.trackEvent('shared_trip_opened');
     history.replaceState(null, '', location.pathname);
     showToast(ka ? 'ეს გეგმა გაგიზიარეს. „შენახვით" შენს მოგზაურობებში დაამატებ.' : 'A trip was shared with you. Tap "Save" to add it to your trips.');
@@ -2634,35 +2635,69 @@ async function makeStoryCard() {
   g.addColorStop(1, 'rgba(0,0,0,0.85)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#ffffff';
+  // Instagram covers ~250px at the top and ~330px at the bottom, so keep text inside the safe area.
+  const X = 80, MAXW = W - 160, SAFE_BOTTOM = H - 340;
   ctx.textAlign = 'left';
-  let y = 860;
+  const fitLine = (txt, maxW) => {
+    let t = String(txt || '').trim();
+    if (ctx.measureText(t).width <= maxW) return t;
+    const words = t.split(/\s+/);
+    while (words.length > 1 && ctx.measureText(words.join(' ') + '…').width > maxW) words.pop();
+    t = words.join(' ').replace(/[,:;–—-]+$/, '');
+    return t + '…';
+  };
+  // title: shrink until it fits in 3 lines
+  let titleSize = 76, titleLines = [];
+  for (; titleSize >= 50; titleSize -= 4) {
+    ctx.font = font(800, titleSize);
+    titleLines = wrapCanvasText(ctx, p.title || '', MAXW);
+    if (titleLines.length <= 3) break;
+  }
+  if (titleLines.length > 3) { titleLines = titleLines.slice(0, 3); titleLines[2] = fitLine(titleLines[2] + ' …', MAXW); }
+  // day lines: short place name of each day, never cut mid-phrase
+  const dayList = (p.days || []).slice(0, 7).map((d, i) => {
+    const place = String(d.location_name || '').trim();
+    const txt = place && place.length <= 48 ? place : (d.title || place);
+    return `${ka ? 'დღე' : 'Day'} ${i + 1}  ·  ${txt}`;
+  });
+  const days = (p.days || []).length;
+  if (days > 7) dayList.push(ka ? `+ კიდევ ${days - 7} დღე` : `+ ${days - 7} more days`);
+  const lineH = 62, titleH = Math.round(titleSize * 1.2);
+  const blockH = 50 + titleLines.length * titleH + 40 + dayList.length * lineH + 50 + 120;
+  let y = Math.max(300, SAFE_BOTTOM - blockH);
+  // darker band behind the text for readability
+  const band = ctx.createLinearGradient(0, y - 160, 0, y + 80);
+  band.addColorStop(0, 'rgba(0,0,0,0)');
+  band.addColorStop(1, 'rgba(0,0,0,0.35)');
+  ctx.fillStyle = band; ctx.fillRect(0, y - 160, W, 240);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, y + 80, W, H - y - 80);
+  y += 40;
   ctx.font = font(800, 34);
   ctx.fillStyle = '#7DD3FC';
-  const days = (p.days || []).length;
-  ctx.fillText(`${(p.destination_en || p.country_en || '').toUpperCase()} • ${days} ${ka ? 'დღე' : 'DAYS'}`, 80, y);
-  y += 30;
+  ctx.fillText(`${(p.destination_en || p.country_en || '').toUpperCase()} • ${days} ${ka ? 'დღე' : 'DAYS'}`, X, y);
+  y += 10;
   ctx.fillStyle = '#ffffff';
-  ctx.font = font(800, 76);
-  wrapCanvasText(ctx, p.title || '', W - 160).slice(0, 4).forEach((l) => { y += 92; ctx.fillText(l, 80, y); });
-  y += 50;
+  ctx.font = font(800, titleSize);
+  titleLines.forEach((l) => { y += titleH; ctx.fillText(l, X, y); });
+  y += 40;
   ctx.font = font(600, 38);
-  (p.days || []).slice(0, 7).forEach((d, i) => {
-    y += 64;
-    const label = `${i + 1}.  ${String(d.title || d.location_name || '').slice(0, 60)}`;
-    ctx.fillText(wrapCanvasText(ctx, label, W - 160)[0] || '', 80, y);
-  });
-  if (days > 7) { y += 56; ctx.fillText(ka ? `+ კიდევ ${days - 7} დღე` : `+ ${days - 7} more days`, 80, y); }
-  // footer
+  dayList.forEach((l) => { y += lineH; ctx.fillText(fitLine(l, MAXW), X, y); });
+  y += 90;
   ctx.font = font(800, 40);
-  ctx.fillText('planwithmtamta.vercel.app', 80, H - 170);
+  ctx.fillText('planwithmtamta.vercel.app', X, y);
+  y += 52;
   ctx.font = font(600, 32);
-  ctx.fillStyle = 'rgba(255,255,255,0.8)';
-  ctx.fillText('@mta.mta_traveler', 80, H - 118);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillText('@mta.mta_traveler', X, y);
   const credit = p.photoCredits && p.photoCredits.cover;
   if (bg && credit && credit.photographer) {
-    ctx.font = font(500, 24);
-    ctx.fillText(`📷 ${credit.photographer} / ${credit.source || 'Unsplash'}`, 80, H - 70);
+    ctx.save();
+    ctx.translate(W - 36, H - 380);
+    ctx.rotate(-Math.PI / 2);
+    ctx.font = font(500, 22);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillText(`Photo: ${credit.photographer} / ${credit.source || 'Unsplash'}`, 0, 0);
+    ctx.restore();
   }
   let blob = null;
   try { blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)); } catch (_) { blob = null; }
@@ -2873,6 +2908,8 @@ function setLanguage(lang) {
   if (window.state.currentPlan && !document.getElementById('result-container').classList.contains('hidden')) {
     renderItineraryResult();
     document.getElementById('retranslate-banner').classList.toggle('hidden', window.state.planLang === lang);
+    // The shown plan follows the site language automatically.
+    if (window.state.planLang && window.state.planLang !== lang) translateActiveItinerary();
   }
 }
 
@@ -3058,6 +3095,7 @@ function restoreDraftPlan() {
     renderItineraryResult();
     const rb = document.getElementById('retranslate-banner');
     if (rb) rb.classList.toggle('hidden', st.planLang === st.lang);
+    if (st.planLang !== st.lang) setTimeout(translateActiveItinerary, 500);
     return true;
   } catch (e) {
     console.error('Draft restore failed', e);
@@ -3763,12 +3801,45 @@ Return ONLY valid JSON with this exact structure:
 }
 
 // Translates (edits) a whole plan into the target language. Photos, ticks and verification data are kept.
-const KEEP_KEYS = ['coverPhoto', 'dayPhotos', 'checkedItems', 'photoCredits', 'liveCheck', 'country_en', 'destination_en', '_liveId'];
+const KEEP_KEYS = ['coverPhoto', 'dayPhotos', 'checkedItems', 'photoCredits', 'liveCheck', 'country_en', 'destination_en', '_liveId', '_versions', '_shareId', '_favId', '_sharedView'];
 async function translatePlanObject(plan, lang) {
   const keep = {};
   const copy = JSON.parse(JSON.stringify(plan));
   KEEP_KEYS.forEach((k) => { if (k in copy) { keep[k] = copy[k]; delete copy[k]; } });
   (copy.days || []).forEach((d) => { delete d.photo_query; });
+  // Translated in small parts in parallel: faster, and a long plan can no longer time out or get cut off.
+  const days = copy.days || [];
+  const head = Object.assign({}, copy);
+  delete head.days;
+  const parts = [{ kind: 'head', obj: head }];
+  for (let i = 0; i < days.length; i += 2) parts.push({ kind: 'days', start: i, obj: { days: days.slice(i, i + 2) } });
+  const results = new Array(parts.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < parts.length) {
+      const idx = next++;
+      let lastErr;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try { results[idx] = await translateJsonPart(parts[idx].obj, lang); lastErr = null; break; } catch (e) { lastErr = e; }
+      }
+      if (lastErr) throw lastErr;
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  const out = Object.assign({}, cleanAiData(results[0]));
+  out.days = [];
+  parts.forEach((pt, idx) => {
+    if (pt.kind !== 'days') return;
+    const got = Array.isArray(results[idx] && results[idx].days) ? results[idx].days : [];
+    if (got.length !== pt.obj.days.length) throw new Error('translation incomplete');
+    got.forEach((d) => out.days.push(cleanAiData(d)));
+  });
+  if (out.days.length !== days.length) throw new Error('translation incomplete');
+  out.days.forEach((d, i) => { if (plan.days[i] && plan.days[i].photo_query) d.photo_query = plan.days[i].photo_query; });
+  return Object.assign(out, keep);
+}
+
+async function translateJsonPart(copy, lang) {
   const ka = lang === 'ka';
   const prompt = ka
     ? `${GEORGIAN_STYLE_RULES}
@@ -3782,19 +3853,43 @@ ${JSON.stringify(copy)}`;
   const data = await callGeminiProxy(prompt, 0.2, { grounded: false });
   let raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
   raw = raw.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-  const out = cleanAiData(JSON.parse(raw));
-  if (!Array.isArray(out.days) || out.days.length !== (plan.days || []).length) throw new Error('translation incomplete');
-  out.days.forEach((d, i) => { if (plan.days[i] && plan.days[i].photo_query) d.photo_query = plan.days[i].photo_query; });
-  return Object.assign(out, keep);
+  const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('translation incomplete');
+  return JSON.parse(raw.slice(a, b + 1));
 }
 
+// Each plan remembers its text in every language it was shown in, so switching back is instant and free.
+function planTextSnapshot(plan) {
+  const copy = JSON.parse(JSON.stringify(plan));
+  KEEP_KEYS.forEach((k) => delete copy[k]);
+  return copy;
+}
+let translatingPlan = false;
 async function translateActiveItinerary() {
-  if (!window.state.currentPlan) return;
-  const targetLang = window.state.lang === 'ka' ? 'Georgian (ქართული)' : 'English';
+  const cur = window.state.currentPlan;
+  if (!cur || translatingPlan) return;
+  const lang = window.state.lang;
+  const fromLang = window.state.planLang || (lang === 'ka' ? 'en' : 'ka');
+  if (fromLang === lang) return;
+  const versions = Object.assign({}, cur._versions || {});
+  versions[fromLang] = planTextSnapshot(cur);
+  if (versions[lang]) {
+    const keep = {};
+    KEEP_KEYS.forEach((k) => { if (k in cur) keep[k] = cur[k]; });
+    const restored = Object.assign(JSON.parse(JSON.stringify(versions[lang])), keep, { _versions: versions });
+    window.state.currentPlan = restored;
+    window.state.planLang = lang;
+    document.getElementById('retranslate-banner').classList.add('hidden');
+    renderItineraryResult();
+    return;
+  }
+  translatingPlan = true;
+  showToast(lang === 'ka' ? 'გეგმა ქართულად ითარგმნება...' : 'Translating the plan into English...');
   document.getElementById('result-container').classList.add('hidden');
   document.getElementById('loading-box').classList.remove('hidden');
   try {
-    const translated = await translatePlanObject(window.state.currentPlan, window.state.lang);
+    const translated = await translatePlanObject(cur, lang);
+    translated._versions = versions;
     applyVerifiedFacts(translated, window.state.destination + ' ' + (translated.destination_en || ''));
     window.state.currentPlan = translated;
     window.state.planLang = window.state.lang;
@@ -3804,7 +3899,12 @@ async function translateActiveItinerary() {
   } catch (err) {
     document.getElementById('loading-box').classList.add('hidden');
     document.getElementById('result-container').classList.remove('hidden');
-    showToast((window.state.lang === 'ka' ? 'თარგმნის შეცდომა: ' : 'Translation error: ') + err.message);
+    document.getElementById('retranslate-banner').classList.remove('hidden');
+    try { document.getElementById('retranslate-banner').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+    console.warn('Plan translation failed:', err);
+    showToast(window.state.lang === 'ka' ? 'თარგმნა ახლა ვერ მოხერხდა, სცადე ცოტა ხანში.' : 'Could not translate right now, please try again shortly.');
+  } finally {
+    translatingPlan = false;
   }
 }
 
@@ -5124,6 +5224,7 @@ function openFavorite(id) {
   window.state.planLang = found.lang || 'ka';
   switchView('planner');
   renderItineraryResult();
+  if (window.state.planLang !== window.state.lang) translateActiveItinerary();
 }
 
 async function deleteFavorite(id) {
