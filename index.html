@@ -20,7 +20,7 @@
   <title>Planwithmtamta — დაგეგმე, იმოგზაურე, დაიპყარი მსოფლიო!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Noto+Sans+Georgian:wght@400;500;600;700;800&family=Noto+Serif+Georgian:wght@700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
@@ -319,18 +319,18 @@
    Visual-only layer: preserves existing IDs, event handlers and app logic.
    ================================================================ */
 :root {
-  --bg-canvas: #f5f6f1;
-  --bg-soft: #eef2eb;
-  --border-light: #e3e8df;
-  --ink-dark: #172b25;
-  --ink-muted: #718078;
-  --trawell-teal: #167a68;
-  --trawell-teal-dark: #105d50;
-  --trawell-teal-soft: #e8f3ed;
-  --trawell-ocean: #d9ece7;
-  --trawell-land: #b8d8c5;
-  --trawell-visited: #167a68;
-  --trawell-coral: #d97757;
+  --bg-canvas: #edf2f5;
+  --bg-soft: #e0e9ee;
+  --border-light: #c9d7e0;
+  --ink-dark: #0a1a2a;
+  --ink-muted: #526a80;
+  --trawell-teal: #0b7d8a;
+  --trawell-teal-dark: #086670;
+  --trawell-teal-soft: #e3f2f4;
+  --trawell-ocean: #d3e9ec;
+  --trawell-land: #bfe0e4;
+  --trawell-visited: #0b7d8a;
+  --trawell-coral: #d33a1f;
 }
 html { scroll-behavior: smooth; }
 body {
@@ -341,26 +341,26 @@ body {
 }
 .trawell-nav,
 .trawell-nav.trawell-nav-scrolled {
-  background: rgba(250,252,248,.96) !important;
-  color: #19372e !important;
-  border-bottom: 1px solid rgba(29,67,54,.1) !important;
-  box-shadow: 0 8px 30px rgba(26,49,39,.07);
+  background: rgba(237,242,245,.9) !important;
+  color: #0a1a2a !important;
+  border-bottom: 1px solid rgba(10,26,42,.12) !important;
+  box-shadow: 0 8px 30px rgba(10,26,42,.08);
   backdrop-filter: blur(18px);
 }
 .trawell-nav .nav-item-link,
-.trawell-nav.trawell-nav-scrolled .nav-item-link { color: #35564a !important; }
+.trawell-nav.trawell-nav-scrolled .nav-item-link { color: #1b3044 !important; }
 .trawell-nav .nav-item-link:hover,
 .trawell-nav .nav-link-active,
 .trawell-nav.trawell-nav-scrolled .nav-item-link:hover,
-.trawell-nav.trawell-nav-scrolled .nav-link-active { color: #167a68 !important; }
-.nav-link-active { border-bottom-color: #d97757 !important; }
-.trawell-nav img { filter: drop-shadow(0 2px 5px rgba(20,50,38,.12)); }
+.trawell-nav.trawell-nav-scrolled .nav-link-active { color: #0b7d8a !important; }
+.nav-link-active { border-bottom-color: #d33a1f !important; }
+.trawell-nav img { filter: drop-shadow(0 2px 5px rgba(10,26,42,.14)); }
 
 .trawell-hero {
   min-height: 410px;
   padding-top: 7.5rem !important;
   padding-bottom: 5.5rem !important;
-  background-color: #183c32;
+  background-color: #12224a;
   background-image:
     linear-gradient(112deg, rgba(10,34,27,.82) 0%, rgba(13,53,43,.68) 48%, rgba(13,43,37,.38) 100%),
     url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2000&q=88');
@@ -410,7 +410,7 @@ body {
   min-height: 46px;
   padding-inline: 25px;
   border-radius: 13px;
-  background: #d97757 !important;
+  background: #d33a1f !important;
 }
 
 .editorial-layout-grid {
@@ -421,9 +421,9 @@ body {
 }
 .trawell-card {
   background: #fff;
-  border: 1px solid #e6eae3;
+  border: 1px solid #c9d7e0;
   border-radius: 22px;
-  box-shadow: 0 12px 36px rgba(31,55,43,.055);
+  box-shadow: 0 12px 36px rgba(10,26,42,.06);
   overflow: hidden;
 }
 #wizard-container { padding: clamp(20px, 4vw, 42px) !important; }
@@ -432,26 +432,26 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #167a68 !important;
+  color: #0b7d8a !important;
   letter-spacing: .16em;
 }
 #wizard-container [data-i18n="wizardKicker"]::before {
-  content: '✦'; color: #d97757; font-size: 14px;
+  content: '✦'; color: #d33a1f; font-size: 14px;
 }
 #wizard-container h2,
 #view-map h2,
 #view-favs h2 {
-  color: #19372e !important;
+  color: #0a1a2a !important;
   letter-spacing: -.035em;
 }
 #wizard-container > .grid.grid-cols-3 {
-  background: #f5f7f3;
-  border: 1px solid #e7ece5;
+  background: #f4f8fa;
+  border: 1px solid #c9d7e0;
   border-radius: 15px;
   padding: 7px;
   gap: 5px;
-  border-top: 1px solid #e7ece5;
-  border-bottom: 1px solid #e7ece5;
+  border-top: 1px solid #c9d7e0;
+  border-bottom: 1px solid #c9d7e0;
 }
 #wizard-container > .grid.grid-cols-3 button {
   border: 0 !important;
@@ -465,15 +465,15 @@ body {
 
 input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   border-radius: 12px !important;
-  border-color: #dce4dc !important;
-  background-color: #fbfcfa !important;
-  color: #20382f;
+  border-color: #c9d7e0 !important;
+  background-color: #f4f8fa !important;
+  color: #0a1a2a;
   min-height: 44px;
   transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
 input:focus, select:focus, textarea:focus {
-  border-color: #278a74 !important;
-  box-shadow: 0 0 0 3px rgba(39,138,116,.12) !important;
+  border-color: #0b7d8a !important;
+  box-shadow: 0 0 0 3px rgba(11,125,138,.12) !important;
   outline: none !important;
   background: #fff !important;
 }
@@ -481,34 +481,34 @@ button { transition: transform .18s ease, box-shadow .18s ease, background-color
 button:not(:disabled):active { transform: translateY(1px); }
 button.bg-\[\#1CA3C8\],
 button[class*="bg-[#1CA3C8]"],
-.trawell-hero button { background-color: #167a68 !important; }
+.trawell-hero button { background-color: #0b7d8a !important; }
 button.bg-\[\#1CA3C8\]:hover,
-button[class*="bg-[#1CA3C8]"]:hover { background-color: #105d50 !important; }
+button[class*="bg-[#1CA3C8]"]:hover { background-color: #086670 !important; }
 button[class*="border-slate-300"], button[class*="border-slate-200"] { border-radius: 10px; }
 
-#step-panel-1 h3, #step-panel-2 h3, #step-panel-3 h3 { color: #19372e; letter-spacing: -.02em; }
+#step-panel-1 h3, #step-panel-2 h3, #step-panel-3 h3 { color: #0a1a2a; letter-spacing: -.02em; }
 #step-panel-1 > div > label,
 #step-panel-2 .text-\[11px\],
-#step-panel-3 .text-\[11px\] { color: #718078 !important; }
+#step-panel-3 .text-\[11px\] { color: #526a80 !important; }
 #duration-presets > *, #interest-grid > *, #format-grid > * {
   border-radius: 13px !important;
   transition: border-color .18s ease, background .18s ease, transform .18s ease;
 }
 #duration-presets > *:hover, #interest-grid > *:hover, #format-grid > *:hover {
-  border-color: #83b9a8 !important;
+  border-color: #8fc5cc !important;
   transform: translateY(-2px);
 }
-#days-display { color: #167a68 !important; }
-#world-map-wrap { border-radius: 18px; border: 1px solid #dce8df; }
-.trawell-map-ocean { background: linear-gradient(145deg,#d7eae5,#e7f0e8) !important; }
-.country-path { fill: #a9cbb6; stroke: #f8fbf8; }
-.country-path:hover { fill: #e4a17f; }
-.country-path.visited { fill: #167a68; }
+#days-display { color: #0b7d8a !important; }
+#world-map-wrap { border-radius: 18px; border: 1px solid #d3e3e8; }
+.trawell-map-ocean { background: linear-gradient(145deg,#d3e9ec,#e3f2f4) !important; }
+.country-path { fill: #8fc5cc; stroke: #f4f8fa; }
+.country-path:hover { fill: #ef8a6f; }
+.country-path.visited { fill: #0b7d8a; }
 #view-favs > .trawell-card:first-child { padding: 30px !important; }
 #view-favs > .trawell-card:first-child [data-i18n="favTitle"] { margin-top: 7px; }
 
 /* Consistent focus and accessible motion */
-:focus-visible { outline: 3px solid rgba(217,119,87,.55) !important; outline-offset: 3px; }
+:focus-visible { outline: 3px solid rgba(211,58,31,.5) !important; outline-offset: 3px; }
 @media (max-width: 767px) {
   .trawell-hero { min-height: 390px; padding-top: 6.5rem !important; padding-bottom: 3.5rem !important; background-position: 58% center; }
   .trawell-hero h1 { font-size: clamp(2rem, 9vw, 3rem) !important; }
@@ -554,7 +554,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
     justify-content: space-between;
     gap: 4px;
     overflow: visible;
-    border-top: 1px solid rgba(31,70,55,.09);
+    border-top: 1px solid rgba(10,26,42,.1);
   }
   #trawell-navbar > div > div:nth-child(1) > button {
     height: 42px !important;
@@ -584,7 +584,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
   #trawell-navbar > div > div:nth-child(3) button[onclick*="openAuthModal"] { max-width: 74px; }
   #trawell-navbar > div > div:nth-child(3) button[onclick*="triggerPwaInstall"] { padding: 5px 7px; }
   #trawell-navbar > div > div:nth-child(3) button[onclick*="openSettingsModal"] { padding: 5px 3px; }
-  #trawell-navbar .nav-link-active { border-bottom-color: #d97757 !important; }
+  #trawell-navbar .nav-link-active { border-bottom-color: #d33a1f !important; }
 
   /* The hero starts below the now two-row navigation; no overlap. */
   #masthead-banner {
@@ -697,6 +697,89 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
 .jump-chip{flex:0 0 auto;white-space:nowrap;padding:7px 14px;border:1px solid #CBD5E1;border-radius:999px;background:#fff;color:#334155;font-size:12px;font-weight:800;line-height:1.2}
 .jump-chip.is-active{background:#0D9488;border-color:#0D9488;color:#fff}
 </style>
+<style id="mm-theme">
+/* ================================================================
+   მთა-მთა THEME — blog identity layered over the planner UI.
+   Visual-only: no IDs, handlers or logic touched. Remove this block to revert.
+   ================================================================ */
+:root {
+  --mm-serif: "Noto Serif Georgian", Georgia, "Times New Roman", serif;
+  --bg-canvas: #edf2f5; --bg-soft: #e0e9ee; --border-light: #c9d7e0;
+  --ink-dark: #0a1a2a; --ink-muted: #526a80;
+  --trawell-teal: #0b7d8a; --trawell-teal-dark: #086670; --trawell-teal-soft: #e3f2f4;
+  --trawell-ocean: #d3e9ec; --trawell-land: #bfe0e4; --trawell-visited: #0b7d8a; --trawell-coral: #d33a1f;
+}
+body { background: #edf2f5; color: #0a1a2a; }
+
+.mm-topbar { background: #0a1a2a; color: #e6eef5; font: 600 11px/1 'Noto Sans Georgian', sans-serif; letter-spacing: .04em; }
+.mm-topbar > div { max-width: 72rem; margin: 0 auto; padding: 0 14px; height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mm-topbar a { color: #e6eef5; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mm-topbar a:hover { color: #ff8d6d; }
+.mm-topbar .mm-sub { opacity: .6; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-topbar svg { width: 15px; height: 11px; fill: #ff8d6d; flex: none; }
+@media (max-width: 480px) { .mm-topbar .mm-sub { display: none; } }
+
+.trawell-nav, .trawell-nav.trawell-nav-scrolled { background: rgba(237,242,245,.9) !important; border-bottom: 1px solid #c9d7e0 !important; box-shadow: 0 6px 24px rgba(10,26,42,.07); }
+.trawell-nav span.text-sm, .trawell-nav span.sm\:text-xl { font-family: var(--mm-serif); font-weight: 800; letter-spacing: -.01em; color: #0a1a2a; }
+.nav-link-active { border-bottom: 2px solid #d33a1f !important; }
+.trawell-nav .nav-link-active, .trawell-nav.trawell-nav-scrolled .nav-link-active { color: #bf2d14 !important; }
+
+.trawell-hero {
+  background-color: #233c7c;
+  background-image: linear-gradient(180deg, #0e1b45 0%, #233c7c 28%, #5b5aa2 50%, #c8648e 72%, #ff9966 90%, #ffd59b 100%) !important;
+  overflow: hidden;
+}
+.trawell-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background:
+    radial-gradient(1.2px 1.2px at 12% 18%, #fff, transparent 60%), radial-gradient(1px 1px at 27% 9%, #fff, transparent 60%),
+    radial-gradient(1.4px 1.4px at 44% 22%, #fff, transparent 60%), radial-gradient(1px 1px at 63% 12%, #fff, transparent 60%),
+    radial-gradient(1.3px 1.3px at 78% 20%, #fff, transparent 60%), radial-gradient(1px 1px at 91% 8%, #fff, transparent 60%),
+    radial-gradient(1px 1px at 6% 34%, #fff, transparent 60%), radial-gradient(1.2px 1.2px at 85% 38%, #fff, transparent 60%);
+}
+.trawell-hero::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: clamp(70px, 11vw, 140px); z-index: -1; pointer-events: none;
+  background-repeat: no-repeat; background-size: 100% 100%;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 140' preserveAspectRatio='none'><path d='M0 78 L90 52 L150 70 L240 34 L330 74 L420 46 L520 82 L610 40 L700 72 L790 30 L880 70 L980 44 L1080 76 L1200 50 V140 H0Z' fill='%23cf9db0' opacity='.75'/><path d='M0 100 L110 66 L190 92 L300 56 L400 96 L500 62 L610 100 L720 58 L830 96 L940 64 L1050 98 L1200 70 V140 H0Z' fill='%2374669c' opacity='.9'/><path d='M0 122 L120 92 L210 116 L330 84 L450 118 L570 90 L690 120 L800 88 L930 118 L1060 92 L1200 114 V140 H0Z' fill='%23edf2f5'/></svg>");
+}
+.trawell-hero h1 {
+  font-family: var(--mm-serif); font-weight: 800; letter-spacing: .005em !important; line-height: 1.2;
+  font-size: clamp(1.7rem, 4.6vw, 3.4rem) !important; text-shadow: 0 4px 34px rgba(8,12,44,.6);
+}
+.trawell-hero [data-i18n="mastheadKicker"] { color: #ffd59b !important; background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); }
+.trawell-hero .flex.items-center.bg-white { box-shadow: 0 18px 55px rgba(8,12,44,.35); }
+.trawell-hero .flex.items-center.bg-white button, .trawell-hero button { background: #d33a1f !important; border-radius: 999px; }
+.trawell-hero .flex.items-center.bg-white button:hover { background: #bf2d14 !important; }
+@media (max-width: 640px) { .trawell-hero { padding-bottom: 4.6rem !important; } .trawell-hero h1 { font-size: clamp(1.45rem, 7.4vw, 2.2rem) !important; } }
+
+#view-planner h2, #view-planner h3, #view-map h2, #view-map h3, #view-favs h2, #view-favs h3 { font-family: var(--mm-serif); letter-spacing: -.005em; }
+
+[class*="bg-[#1CA3C8]"] { background-color: #0b7d8a !important; }
+[class*="hover:bg-[#1CA3C8]"]:hover { background-color: #0b7d8a !important; }
+[class*="text-[#1CA3C8]"] { color: #0b7d8a !important; }
+[class*="hover:text-[#1CA3C8]"]:hover { color: #0b7d8a !important; }
+[class*="border-[#1CA3C8]"] { border-color: #0b7d8a !important; }
+[class*="bg-[#F97316]"] { background-color: #d33a1f !important; }
+[class*="text-[#F97316]"] { color: #bf2d14 !important; }
+[class*="text-[#0E7490]"] { color: #086670 !important; }
+#btn-trigger-install { background: rgba(11,125,138,.14) !important; color: #086670 !important; }
+#btn-trigger-install:hover { background: #0b7d8a !important; color: #fff !important; }
+
+footer.bg-white { position: relative; background: #0a1a2a !important; color: #e6eef5 !important; border-top: 0 !important; margin-top: 5.5rem !important; }
+footer.bg-white::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 1px; height: clamp(44px, 7vw, 90px); transform: translateY(-100%); pointer-events: none;
+  background-repeat: no-repeat; background-size: 100% 100%;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 90' preserveAspectRatio='none'><path d='M0 90 V54 L80 38 L150 56 L250 22 L340 58 L430 34 L520 62 L620 24 L710 58 L800 30 L890 60 L990 36 L1090 62 L1200 40 V90Z' fill='%230a1a2a'/></svg>");
+}
+footer.bg-white .text-slate-500, footer.bg-white .text-slate-600, footer.bg-white .text-slate-700, footer.bg-white .text-slate-400 { color: #9db3c6 !important; }
+footer.bg-white [class*="text-[#1CA3C8]"] { color: #5ed3d6 !important; }
+footer.bg-white .mm-footer-back { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); color: #e6eef5; font: 700 12px/1 'Noto Sans Georgian', sans-serif; text-decoration: none; }
+footer.bg-white .mm-footer-back:hover { background: #d33a1f; border-color: #d33a1f; color: #fff; }
+footer.bg-white a[aria-label^="Facebook"], footer.bg-white a[aria-label^="Instagram"] { background: rgba(255,255,255,.1) !important; color: #e6eef5 !important; border: 1px solid rgba(255,255,255,.18); }
+footer.bg-white a[aria-label^="Facebook"]:hover, footer.bg-white a[aria-label^="Instagram"]:hover { background: #0b7d8a !important; }
+footer.bg-white a[href*="privacy"] { color: #5ed3d6 !important; }
+</style>
+
 <script>
   // Analytics queue: events are sent once Firebase Analytics (Google Analytics 4) is ready.
   window.__evq = [];
@@ -707,6 +790,11 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
 <body>
 
   <!-- ==================== TRAWELL INTEGRATED STICKY NAVIGATION BAR ==================== -->
+  <div class="mm-topbar no-print"><div>
+    <a href="https://mta-mta.vercel.app/" title="მთა-მთა — სამოგზაურო ბლოგი"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M0 22 L11 2 L17 13 L21 7 L30 22Z"/></svg>← მთა-მთა · ბლოგი</a>
+    <span class="mm-sub">ისტორიები და შთაგონება</span>
+  </div></div>
+
   <nav id="trawell-navbar" class="trawell-nav sticky top-0 z-40 no-print">
     <div class="max-w-6xl mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
 
@@ -1226,6 +1314,7 @@ button[class*="border-slate-300"], button[class*="border-slate-200"] { border-ra
           <a href="mailto:mtamtatraveler@gmail.com" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#1CA3C8] transition">
             <span>✉️</span> <span>mtamtatraveler@gmail.com</span>
           </a>
+          <a href="https://mta-mta.vercel.app/" class="mm-footer-back"><span>⛰️</span> <span>← მთა-მთა · სამოგზაურო ბლოგი</span></a>
         </div>
       </div>
 
