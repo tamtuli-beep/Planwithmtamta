@@ -730,12 +730,13 @@ body { background: #edf2f5; color: #0a1a2a; }
   overflow: hidden;
 }
 .trawell-hero::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(1.2px 1.2px at 12% 18%, #fff, transparent 60%), radial-gradient(1px 1px at 27% 9%, #fff, transparent 60%),
-    radial-gradient(1.4px 1.4px at 44% 22%, #fff, transparent 60%), radial-gradient(1px 1px at 63% 12%, #fff, transparent 60%),
-    radial-gradient(1.3px 1.3px at 78% 20%, #fff, transparent 60%), radial-gradient(1px 1px at 91% 8%, #fff, transparent 60%),
-    radial-gradient(1px 1px at 6% 34%, #fff, transparent 60%), radial-gradient(1.2px 1.2px at 85% 38%, #fff, transparent 60%);
+    radial-gradient(1.2px 1.2px at 12% 18%, rgba(255,255,255,.7), transparent 60%), radial-gradient(1px 1px at 27% 9%, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(1.4px 1.4px at 44% 22%, rgba(255,255,255,.7), transparent 60%), radial-gradient(1px 1px at 63% 12%, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(1.3px 1.3px at 78% 20%, rgba(255,255,255,.7), transparent 60%), radial-gradient(1px 1px at 91% 8%, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(1px 1px at 6% 34%, rgba(255,255,255,.7), transparent 60%), radial-gradient(1.2px 1.2px at 85% 38%, rgba(255,255,255,.7), transparent 60%),
+    url(/mm/contours-snow.svg) center / cover no-repeat;
 }
 .trawell-hero::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: clamp(70px, 11vw, 140px); z-index: -1; pointer-events: none;
@@ -778,6 +779,31 @@ footer.bg-white .mm-footer-back:hover { background: #d33a1f; border-color: #d33a
 footer.bg-white a[aria-label^="Facebook"], footer.bg-white a[aria-label^="Instagram"] { background: rgba(255,255,255,.1) !important; color: #e6eef5 !important; border: 1px solid rgba(255,255,255,.18); }
 footer.bg-white a[aria-label^="Facebook"]:hover, footer.bg-white a[aria-label^="Instagram"]:hover { background: #0b7d8a !important; }
 footer.bg-white a[href*="privacy"] { color: #5ed3d6 !important; }
+:root{--ridge-a:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20300%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H400V284L382%20273L364%20287L345%20262L327%20272L309%20271L291%20265L273%20260L255%20259L236%20275L218%20255L200%20263L182%20260L164%20270L145%20260L127%20255L109%20281L91%20271L73%20259L55%20268L36%20263L18%20261L0%20268Z%27%2F%3E%3C%2Fsvg%3E");--ridge-b:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20300%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H400V281L382%20272L364%20283L345%20266L327%20261L309%20276L291%20280L273%20267L255%20274L236%20287L218%20266L200%20284L182%20271L164%20257L145%20269L127%20265L109%20257L91%20269L73%20270L55%20275L36%20288L18%20281L0%20279Z%27%2F%3E%3C%2Fsvg%3E");--ridge-c:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20300%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H400V265L382%20262L364%20276L345%20265L327%20260L309%20268L291%20259L273%20265L255%20263L236%20262L218%20252L200%20277L182%20267L164%20278L145%20269L127%20269L109%20265L91%20264L73%20273L55%20276L36%20256L18%20267L0%20266Z%27%2F%3E%3C%2Fsvg%3E");--ridge-f:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201600%20500%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M0%200H1600V472L1553%20458L1506%20455L1459%20471L1412%20456L1365%20459L1318%20469L1271%20454L1224%20458L1176%20470L1129%20455L1082%20452L1035%20455L988%20455L941%20467L894%20463L847%20451L800%20449L753%20471L706%20473L659%20454L612%20472L565%20471L518%20465L471%20462L424%20470L376%20482L329%20454L282%20457L235%20486L188%20469L141%20455L94%20450L47%20461L0%20461Z%27%2F%3E%3C%2Fsvg%3E");}
+/* ტოპოგრაფიის ხაზები გვერდზე */
+body { position: relative; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url(/mm/contours-ink.svg) center / cover no-repeat; }
+
+/* ბარათები: ქედისებრი ზედა კიდეები და მთის სილუეტით ამოჭრილი სურათები */
+.trawell-card { border-radius: 26px 26px 8px 8px !important; }
+#top-destinations-grid > div { border-radius: 22px 22px 0 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+#top-destinations-grid > div > div:first-child { --mask: var(--ridge-a); border-radius: 22px 22px 0 0; -webkit-mask: var(--mask) 0 0 / 100% 100% no-repeat; mask: var(--mask) 0 0 / 100% 100% no-repeat; }
+#top-destinations-grid > div:nth-child(3n+2) > div:first-child { --mask: var(--ridge-b); }
+#top-destinations-grid > div:nth-child(3n) > div:first-child { --mask: var(--ridge-c); }
+#top-destinations-grid > div > div:first-child { height: 12.5rem; }
+#top-destinations-grid > div > div:last-child { background: transparent; }
+#top-destinations-grid > div > div:first-child > span.absolute { bottom: 2.7rem; }
+#top-destinations-grid h4 { font-family: var(--mm-serif); font-size: 1rem; font-weight: 800; }
+
+/* მთის ხატულა სექციის სათაურებთან */
+.trawell-section-title { font-family: var(--mm-serif); letter-spacing: .08em; }
+
+/* მთავარი ღილაკები — ბლოგის ტაბლეტისებური ფორმა */
+button[class*="bg-[#1CA3C8]"]:not(#nav-map-badge) { border-radius: 999px; }
+
+/* ქვედა ნაწილი: ხაზები */
+footer.bg-white::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: url(/mm/contours-snow.svg) center / cover; opacity: .55; }
+footer.bg-white > * { position: relative; z-index: 1; }
 </style>
 
 <script>
